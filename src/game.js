@@ -1,7 +1,31 @@
 import { auth } from './auth.js';
 
+const AUTH_URL = import.meta.env.VITE_NEON_AUTH_URL;
 const DATA_API_URL = import.meta.env.VITE_NEON_DATA_API_URL;
 const SAVE_KEY_PREFIX = 'wangwang-park-save-v2:';
+
+async function getNeonJwt() {
+  const response = await fetch(`${AUTH_URL}/get-session`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+    },
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw new Error(`取得登入憑證失敗：HTTP ${response.status}`);
+  }
+
+  const token = response.headers.get('set-auth-jwt');
+
+  if (!token) {
+    throw new Error('Auth API 沒有回傳 JWT，請重新登入。');
+  }
+
+  return token;
+}
 
 export const DOGS = [
   { id:'momo', name:'奶油', breed:'柯基', emoji:'🐕', color:'#f7c78f', price:0, rarity:'常見', bio:'短短的小腿，跑起來像一顆小麵包。' },
@@ -77,7 +101,7 @@ export class ParkGame {
       return;
     }
     try {
-      const token = await auth?.getJWTToken?.();
+      const token = await getNeonJwt();
       if (!token) throw new Error('目前沒有取得登入憑證，請重新登入後再試。');
       const url = `${DATA_API_URL}/game_saves?select=game_state&user_id=eq.${encodeURIComponent(this.user.id)}&limit=1`;
       const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
@@ -122,7 +146,7 @@ export class ParkGame {
   async save(silent = false) {
     if (!DATA_API_URL || !this.user?.id) return false;
     try {
-      const token = await auth?.getJWTToken?.();
+      const token = await getNeonJwt();
       if (!token) throw new Error('登入憑證已失效，請重新登入。');
       const response = await fetch(`${DATA_API_URL}/game_saves?on_conflict=user_id`, {
         method: 'POST',
