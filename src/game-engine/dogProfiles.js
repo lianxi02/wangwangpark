@@ -21,17 +21,17 @@ export function colorToInt(color, fallback = 0xe6b45f) {
 // marking: belly | collie | husky | mask | shiba | blaze | none
 const PROFILES = {
   momo:  { coat: 0xf3b571, accent: 0xfff1dc, earColor: 0xd98f4e, ear: 'pointy', tail: 'nub', marking: 'belly', socks: true, scale: 1.0, bodyW: 36, bodyH: 20, leg: 9, head: 12, speed: 0.95 },
-  dodo:  { coat: 0xe0964f, accent: 0xfff1dc, earColor: 0xc97f3c, ear: 'pointy', tail: 'curl', marking: 'shiba', brows: true, scale: 1.0, bodyW: 30, bodyH: 19, leg: 13, head: 11.5, speed: 1.05 },
+  dodo:  { coat: 0xe0964f, accent: 0xfff1dc, earColor: 0xc97f3c, ear: 'pointy', tail: 'curl', marking: 'shiba', brows: true, cheekFluff: true, scale: 1.0, bodyW: 30, bodyH: 19, leg: 13, head: 11.5, speed: 1.05 },
   pipi:  { coat: 0xe8c6a9, accent: 0xf7e3d2, earColor: 0xd9b394, ear: 'puff', tail: 'pom', marking: 'none', bow: 0xff8fb0, topknot: true, puffLegs: true, scale: 0.95, bodyW: 28, bodyH: 19, leg: 14, head: 11, speed: 1.0 },
   bobo:  { coat: 0xf2d6a6, accent: 0xfff3da, earColor: 0xe3bc82, ear: 'pointy', earSize: 0.7, tail: 'curl', marking: 'none', ruff: true, scale: 0.82, bodyW: 25, bodyH: 18, leg: 8, head: 11, speed: 0.9 },
-  lucky: { coat: 0xe6b45f, accent: 0xf6d89b, earColor: 0xc9923f, ear: 'floppy', tail: 'plume', marking: 'belly', scale: 1.22, bodyW: 36, bodyH: 21, leg: 16, head: 12.5, speed: 1.05 },
-  mimi:  { coat: 0xf4eee5, accent: 0xffffff, earColor: 0xeae0d2, ear: 'floppy', tail: 'curl', marking: 'none', bow: 0x8fc4ff, scale: 0.85, bodyW: 26, bodyH: 18, leg: 9, head: 11, speed: 0.9 },
+  lucky: { coat: 0xe6b45f, accent: 0xf6d89b, earColor: 0xc9923f, ear: 'floppy', tail: 'plume', marking: 'belly', chestFluff: true, scale: 1.22, bodyW: 36, bodyH: 21, leg: 16, head: 12.5, speed: 1.05 },
+  mimi:  { coat: 0xf4eee5, accent: 0xffffff, earColor: 0xeae0d2, ear: 'floppy', tail: 'curl', marking: 'none', bow: 0x8fc4ff, cheekFluff: true, scale: 0.85, bodyW: 26, bodyH: 18, leg: 9, head: 11, speed: 0.9 },
   toto:  { coat: 0xc9a58b, accent: 0x7a5d4c, earColor: 0xb08a70, ear: 'bat', tail: 'nub', marking: 'mask', scale: 1.0, bodyW: 31, bodyH: 22, leg: 10, head: 13, speed: 0.9 },
-  kiki:  { coat: 0x4a3d37, accent: 0xffffff, earColor: 0x3a2f2a, ear: 'semi', tail: 'plume', marking: 'collie', socks: true, scale: 1.08, bodyW: 34, bodyH: 19, leg: 15, head: 11.5, speed: 1.2 },
+  kiki:  { coat: 0x4a3d37, accent: 0xffffff, earColor: 0x3a2f2a, ear: 'semi', tail: 'plume', marking: 'collie', socks: true, brows: true, chestFluff: true, scale: 1.08, bodyW: 34, bodyH: 19, leg: 15, head: 11.5, speed: 1.2 },
   coco:  { coat: 0xb06a3e, accent: 0xd9a477, earColor: 0x8f5230, ear: 'floppy', tail: 'stick', marking: 'belly', scale: 1.0, bodyW: 48, bodyH: 15, leg: 7, head: 10.5, speed: 1.0 },
-  nini:  { coat: 0xfffaf0, accent: 0xffffff, earColor: 0xf3e8d4, ear: 'pointy', earSize: 0.75, tail: 'curl', marking: 'none', ruff: true, scale: 1.12, bodyW: 33, bodyH: 21, leg: 12, head: 12.5, speed: 1.0 },
-  yoyo:  { coat: 0x8f9eb2, accent: 0xffffff, earColor: 0x75849a, ear: 'pointy', tail: 'curl', marking: 'husky', scale: 1.15, bodyW: 36, bodyH: 20, leg: 15, head: 12.5, speed: 1.25 },
-  daisy: { coat: 0xf3e6d3, accent: 0xffffff, earColor: 0xb4693e, ear: 'butterfly', tail: 'curl', marking: 'blaze', scale: 0.85, bodyW: 26, bodyH: 18, leg: 11, head: 10.5, speed: 1.0 },
+  nini:  { coat: 0xfffaf0, accent: 0xffffff, earColor: 0xf3e8d4, ear: 'pointy', earSize: 0.75, tail: 'curl', marking: 'none', ruff: true, chestFluff: true, scale: 1.12, bodyW: 33, bodyH: 21, leg: 12, head: 12.5, speed: 1.0 },
+  yoyo:  { coat: 0x8f9eb2, accent: 0xffffff, earColor: 0x75849a, ear: 'pointy', tail: 'curl', marking: 'husky', iris: 0x4aa3e0, cheekFluff: true, scale: 1.15, bodyW: 36, bodyH: 20, leg: 15, head: 12.5, speed: 1.25 },
+  daisy: { coat: 0xf3e6d3, accent: 0xffffff, earColor: 0xb4693e, ear: 'butterfly', tail: 'curl', marking: 'blaze', brows: true, scale: 0.85, bodyW: 26, bodyH: 18, leg: 11, head: 10.5, speed: 1.0 },
 };
 
 const DEFAULTS = {

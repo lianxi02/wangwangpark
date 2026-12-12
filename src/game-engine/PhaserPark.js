@@ -11,12 +11,14 @@ import { makeParkScene } from './ParkScene.js';
  * 用法：
  *   const engine = createParkEngine({ onDogTap });
  *   engine.attach(parkSceneEl);          // 每次 renderGame 後呼叫
- *   engine.sync({ dogs, activeId });     // 同步擁有的狗狗
- *   engine.cheer(activeId);              // 玩耍：丟球讓狗狗去追
+ *   engine.sync({ dogs, activeId, stats, placed, catalog, parkLevel });  // 同步狗狗 / 數值 / 裝飾 / 樂園等級
+ *   engine.setEdit({ enabled, selectedId, emoji, onPlace, onMove, onRemove }); // 自由裝潢編輯模式
+ *   engine.cheer(dogId);                 // 玩耍：丟球讓狗狗去追
+ *   engine.feedDog(dogId, '🍖');         // 餵食：食物掉下來，狗狗跑去吃
  *   engine.detach();                     // renderGame 重繪前（或離開樂園頁）呼叫
  *   engine.destroy();                    // 登出時呼叫
  */
-export function createParkEngine({ onDogTap, maxDogs = 8 } = {}) {
+export function createParkEngine({ onDogTap, onFacility, maxDogs = 8 } = {}) {
   const host = document.createElement('div');
   host.className = 'phaser-park-mount';
 
@@ -28,6 +30,8 @@ export function createParkEngine({ onDogTap, maxDogs = 8 } = {}) {
     paused: false,
     maxDogs,
     onDogTap,
+    onFacility,
+    edit: null,
   };
 
   let game = null;
@@ -119,7 +123,15 @@ export function createParkEngine({ onDogTap, maxDogs = 8 } = {}) {
     },
     sync(state) {
       bridge.pending = state;
-      bridge.scene?.syncDogs?.(state);
+      bridge.scene?.applyState?.(state);
+    },
+    setEdit(cfg) {
+      bridge.edit = cfg || null;
+      host.classList.toggle('editing', !!cfg?.enabled);
+      bridge.scene?.setEdit?.(bridge.edit);
+    },
+    feedDog(dogId, emoji) {
+      return bridge.scene?.feedDog?.(dogId, emoji) ?? false;
     },
     cheer(dogId) {
       return bridge.scene?.cheer?.(dogId) ?? false;

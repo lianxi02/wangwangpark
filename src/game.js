@@ -55,12 +55,61 @@ export const ITEMS = [
   { id:'lamp', name:'星星路燈', emoji:'💡', type:'裝飾', price:90, desc:'夜晚也能照亮小鎮。' },
 ];
 
+export const FOODS = [
+  { id:'kibble', name:'香香狗糧', emoji:'🥣', price:5, hunger:25, mood:2, affection:1 },
+  { id:'treat', name:'肉骨頭點心', emoji:'🍖', price:15, hunger:45, mood:6, affection:3 },
+  { id:'cake', name:'狗狗蛋糕', emoji:'🍰', price:40, hunger:70, mood:15, affection:8 },
+];
+
+export const AFFECTION_LEVELS = [
+  { min:0, title:'初次見面' }, { min:10, title:'熟悉的朋友' }, { min:30, title:'好朋友' },
+  { min:60, title:'最佳夥伴' }, { min:100, title:'心靈相通' }, { min:160, title:'一輩子的家人' },
+];
+
+export const PARK_LEVELS = [
+  { level:0, name:'溫馨小樂園', maxItems:12 },
+  { level:1, name:'擴建樂園', maxItems:24, cost:500, needLevel:3 },
+  { level:2, name:'幸福大樂園', maxItems:40, cost:1500, needLevel:6 },
+];
+
+// 設施互動效果（狗狗使用裝飾品時給的數值）
+export const FACILITY_EFFECTS = {
+  sleep: { mood:8, hunger:0, affection:0 },
+  drink: { mood:4, hunger:5, affection:0 },
+  play:  { mood:8, hunger:-2, affection:1 },
+  sit:   { mood:3, hunger:0, affection:0 },
+  sniff: { mood:3, hunger:0, affection:0 },
+};
+
+export function affectionInfo(points = 0) {
+  let idx = 0;
+  AFFECTION_LEVELS.forEach((l, i) => { if (points >= l.min) idx = i; });
+  const cur = AFFECTION_LEVELS[idx], next = AFFECTION_LEVELS[idx + 1];
+  const pct = next ? Math.min(100, ((points - cur.min) / (next.min - cur.min)) * 100) : 100;
+  return { level: idx + 1, title: cur.title, points, base: cur.min, next: next ? next.min : null, pct };
+}
+
+export function moodInfo(stat) {
+  if (!stat) return { emoji: '🙂', label: '心情不錯' };
+  if (stat.hunger < 30) return { emoji: '🍖', label: '肚子餓了' };
+  if (stat.mood >= 75) return { emoji: '😄', label: '超開心' };
+  if (stat.mood >= 50) return { emoji: '🙂', label: '心情不錯' };
+  if (stat.mood >= 30) return { emoji: '😐', label: '有點無聊' };
+  return { emoji: '🥺', label: '想要陪伴' };
+}
+
+const emptyProgress = () => ({ play1:0, play3:0, adopt:0, buy:0, decorate:0, feed1:0, pet5:0 });
+const today = () => new Date().toLocaleDateString('en-CA');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
 const TASKS = [
   { id:'play1', title:'陪狗狗玩耍 1 次', desc:'讓狗狗開心一下！', target:1, reward:35, xp:12 },
   { id:'play3', title:'陪狗狗玩耍 3 次', desc:'今天也要多多陪伴。', target:3, reward:65, xp:20 },
   { id:'adopt', title:'迎接一位新朋友', desc:'領養一隻新狗狗。', target:1, reward:60, xp:18 },
   { id:'buy', title:'替樂園添購物品', desc:'到商店購買一件物品。', target:1, reward:45, xp:15 },
   { id:'decorate', title:'佈置溫馨小樂園', desc:'在樂園放置一件裝飾。', target:1, reward:50, xp:15 },
+  { id:'feed1', title:'餵狗狗吃點心', desc:'替任何一隻狗狗準備食物。', target:1, reward:30, xp:10 },
+  { id:'pet5', title:'摸摸狗狗 5 次', desc:'在樂園裡點點狗狗，增加親密度。', target:5, reward:40, xp:12 },
 ];
 
 function defaultState(user) {
@@ -69,11 +118,18 @@ function defaultState(user) {
     level: 1, xp: 0, coins: 300,
     ownedDogs: ['momo'], activeDog: 'momo',
     inventory: {}, placed: [],
-    parkExpanded: false,
-    taskDate: new Date().toLocaleDateString('en-CA'),
-    taskProgress: { play1:0, play3:0, adopt:0, buy:0, decorate:0 },
+    parkExpanded: false, parkLevel: 0,
+    dogStats: {},
+    taskDate: today(),
+    taskProgress: emptyProgress(),
     claimedTasks: [], totalPlays: 0,
   };
+}
+
+// 舊存檔只有 parkExpanded，沒有 parkLevel：合併預設值之前先換算
+function legacy(saved) {
+  if (saved && typeof saved.parkLevel !== 'number') return { ...saved, parkLevel: saved.parkExpanded ? 1 : 0 };
+  return saved;
 }
 
 function safeParse(value) { try { return JSON.parse(value); } catch { return null; } }
@@ -89,11 +145,33 @@ export class ParkGame {
     this.busy = false;
     this.saveTimer = null;
     this.localKey = SAVE_KEY_PREFIX + (user?.id || user?.email || 'guest');
+    this.careDog = null;       // 照顧面板目前選擇的狗狗（只存在記憶體）
+    this.selectedItem = null;  // 自由裝潢目前選擇的物品（只存在記憶體）
+    this.facCd = {};
+    this.normalize();
+  }
+
+  /** 舊存檔相容 + 補齊欄位（slot 格子 → 自由座標、parkExpanded → parkLevel、新任務欄位）。 */
+  normalize() {
+    const d = this.data;
+    if (typeof d.parkLevel !== 'number') d.parkLevel = d.parkExpanded ? 1 : 0;
+    d.parkLevel = clamp(d.parkLevel, 0, PARK_LEVELS.length - 1);
+    d.parkExpanded = d.parkLevel >= 1;
+    d.dogStats = d.dogStats || {};
+    d.taskProgress = { ...emptyProgress(), ...(d.taskProgress || {}) };
+    d.placed = (d.placed || []).map((p, i) => {
+      if (typeof p.x === 'number' && typeof p.y === 'number') return p;
+      const slot = Number.isFinite(p.slot) ? p.slot : i;
+      return { id: p.id, key: p.key || `${p.id}-${i}`, x: clamp(0.12 + (slot % 4) * 0.25, 0.05, 0.95), y: clamp(0.3 + Math.floor(slot / 4) * 0.22, 0.2, 0.95) };
+    });
+    (d.ownedDogs || []).forEach(id => this.ensureStat(id));
+    this.decayStats();
   }
 
   async load() {
     const local = safeParse(localStorage.getItem(this.localKey));
-    if (local) this.data = { ...defaultState(this.user), ...local };
+    if (local) this.data = { ...defaultState(this.user), ...legacy(local) };
+    this.normalize();
     this.refreshDailyTasks();
     if (!DATA_API_URL) {
       this.notice = '尚未設定 Neon Data API，目前先使用這台裝置的暫存存檔。';
@@ -107,8 +185,9 @@ export class ParkGame {
       const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
       if (!response.ok) throw new Error(await this.readApiError(response));
       const rows = await response.json();
-      if (rows?.[0]?.game_state) this.data = { ...defaultState(this.user), ...rows[0].game_state };
+      if (rows?.[0]?.game_state) this.data = { ...defaultState(this.user), ...legacy(rows[0].game_state) };
       else await this.save(true);
+      this.normalize();
       this.refreshDailyTasks();
       localStorage.setItem(this.localKey, JSON.stringify(this.data));
       this.notice = '雲端存檔同步完成！';
@@ -128,7 +207,7 @@ export class ParkGame {
     const today = new Date().toLocaleDateString('en-CA');
     if (this.data.taskDate !== today) {
       this.data.taskDate = today;
-      this.data.taskProgress = { play1:0, play3:0, adopt:0, buy:0, decorate:0 };
+      this.data.taskProgress = emptyProgress();
       this.data.claimedTasks = [];
     }
   }
@@ -141,6 +220,13 @@ export class ParkGame {
     this.emit();
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.save(), 700);
+  }
+
+  /** 不重繪畫面的存檔（拖曳擺放、設施互動等頻繁事件使用）。 */
+  persistQuiet() {
+    localStorage.setItem(this.localKey, JSON.stringify(this.data));
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.save(true), 1500);
   }
 
   async save(silent = false) {
@@ -178,14 +264,101 @@ export class ParkGame {
     }
   }
 
+  // ───────── 3.2 狗狗數值 ─────────
+  ensureStat(id) {
+    if (!this.data.dogStats[id]) this.data.dogStats[id] = { hunger: 80, mood: 70, affection: 0, at: Date.now(), petDate: '', petsToday: 0, lastPet: 0 };
+    return this.data.dogStats[id];
+  }
+
+  stat(id) { return this.ensureStat(id); }
+
+  /** 依經過的真實時間降低飽足與心情（上限 12 小時，且不會低於底線，避免離線太久被懲罰）。 */
+  decayStats(now = Date.now()) {
+    Object.values(this.data.dogStats).forEach(s => {
+      const hrs = Math.min(12, Math.max(0, (now - (s.at || now)) / 3600000));
+      s.hunger = Math.max(15, s.hunger - hrs * 5);
+      s.mood = Math.max(20, s.mood - hrs * 4);
+      if (s.hunger < 30) s.mood = Math.min(s.mood, 40);
+      s.at = now;
+    });
+  }
+
+  dogName(id) { return DOGS.find(d => d.id === id)?.name || '狗狗'; }
+
+  addAffection(id, points) {
+    if (!points) return;
+    const s = this.ensureStat(id);
+    const before = affectionInfo(s.affection).level;
+    s.affection += points;
+    const after = affectionInfo(s.affection);
+    if (after.level > before) {
+      const bonus = after.level * 30;
+      this.data.coins += bonus;
+      this.notice = `你和${this.dogName(id)}的關係提升為「${after.title}」！獲得 ${bonus} 金幣。`;
+    }
+  }
+
+  /** 在樂園裡點狗狗：增加親密度（每隻每天最多 30 點）與心情。 */
+  petDog(id) {
+    if (!this.data.ownedDogs.includes(id)) return;
+    const s = this.ensureStat(id), now = Date.now();
+    this.careDog = id;
+    if (now - s.lastPet < 2500) return this.emit();
+    s.lastPet = now;
+    if (s.petDate !== today()) { s.petDate = today(); s.petsToday = 0; }
+    if (s.petsToday < 30) { s.petsToday += 1; this.addAffection(id, 1); }
+    s.mood = Math.min(100, s.mood + 3);
+    this.data.taskProgress.pet5 = Math.min(5, (this.data.taskProgress.pet5 || 0) + 1);
+    this.persist();
+  }
+
+  feed(id, foodId) {
+    const food = FOODS.find(f => f.id === foodId);
+    if (!food || !this.data.ownedDogs.includes(id)) return false;
+    const s = this.ensureStat(id);
+    if (s.hunger >= 95) { this.setNotice(`${this.dogName(id)}已經吃得很飽了，等一下再餵吧！`); return false; }
+    if (this.data.coins < food.price) { this.setNotice('金幣不夠喔！先陪狗狗玩耍賺一些金幣吧。'); return false; }
+    this.data.coins -= food.price;
+    s.hunger = Math.min(100, s.hunger + food.hunger);
+    s.mood = Math.min(100, s.mood + food.mood);
+    this.data.taskProgress.feed1 = 1;
+    this.notice = `${this.dogName(id)}吃了${food.name}，好滿足！`;
+    this.addXp(3);
+    this.addAffection(id, food.affection);
+    this.persist();
+    return true;
+  }
+
+  /** 狗狗使用樂園設施（床、噴水池、玩具…）：每隻狗每 40 秒最多算一次。 */
+  facilityUse(id, kind) {
+    const fx = FACILITY_EFFECTS[kind];
+    if (!fx || !this.data.ownedDogs.includes(id)) return false;
+    const now = Date.now();
+    if (now - (this.facCd[id] || 0) < 40000) return false;
+    this.facCd[id] = now;
+    const s = this.ensureStat(id);
+    s.hunger = clamp(s.hunger + fx.hunger, 0, 100);
+    s.mood = clamp(s.mood + fx.mood, 0, 100);
+    if (fx.affection) this.addAffection(id, fx.affection);
+    this.persistQuiet();
+    return true;
+  }
+
   play() {
+    const id = this.data.activeDog;
+    const s = this.ensureStat(id);
+    if (s.hunger < 15) { this.setNotice(`${this.dogName(id)}肚子太餓了，先餵點東西吧！`); return false; }
     this.data.totalPlays += 1;
     this.data.coins += 25;
     this.addXp(15);
+    s.mood = Math.min(100, s.mood + 12);
+    s.hunger = Math.max(0, s.hunger - 6);
     this.data.taskProgress.play1 = Math.min(1, (this.data.taskProgress.play1 || 0) + 1);
     this.data.taskProgress.play3 = Math.min(3, (this.data.taskProgress.play3 || 0) + 1);
-    this.notice = `和 ${DOGS.find(d => d.id === this.data.activeDog)?.name || '狗狗'} 玩得好開心！獲得 25 金幣與 15 EXP。`;
+    this.notice = `和 ${this.dogName(id)} 玩得好開心！獲得 25 金幣與 15 EXP。`;
+    this.addAffection(id, 2);
     this.persist();
+    return true;
   }
 
   adopt(id) {
@@ -195,6 +368,7 @@ export class ParkGame {
     if (this.data.coins < dog.price) return this.setNotice('金幣不夠喔！先陪狗狗玩耍賺一些金幣吧。');
     this.data.coins -= dog.price;
     this.data.ownedDogs.push(id);
+    this.ensureStat(id);
     this.data.activeDog = id;
     this.data.taskProgress.adopt = 1;
     this.addXp(20);
@@ -220,14 +394,24 @@ export class ParkGame {
     this.persist();
   }
 
-  place(id, slot) {
+  /** 自由擺放：x、y 為 0~1 的樂園相對座標。 */
+  placeAt(id, x, y) {
     if (!(this.data.inventory[id] > 0)) return this.setNotice('背包裡沒有這個物品，先到商店購買吧。');
-    if (this.data.placed.some(p => p.slot === slot)) return this.setNotice('這個位置已經有裝飾了，請先移除原本的物品。');
+    const max = PARK_LEVELS[this.data.parkLevel].maxItems;
+    if (this.data.placed.length >= max) return this.setNotice(`目前的樂園最多放 ${max} 件裝飾，擴建後可以放更多！`);
     this.data.inventory[id] -= 1;
-    this.data.placed.push({ id, slot, key: `${id}-${Date.now()}` });
+    this.data.placed.push({ id, key: `${id}-${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: clamp(x, 0.02, 0.98), y: clamp(y, 0.02, 0.98) });
     this.data.taskProgress.decorate = 1;
+    if (this.data.inventory[id] <= 0) this.selectedItem = null;
     this.notice = '佈置完成！你的樂園越來越漂亮了。';
     this.persist();
+  }
+
+  moveItem(key, x, y) {
+    const p = this.data.placed.find(i => i.key === key);
+    if (!p) return;
+    p.x = clamp(x, 0.02, 0.98); p.y = clamp(y, 0.02, 0.98);
+    this.persistQuiet();
   }
 
   removePlaced(key) {
@@ -239,12 +423,16 @@ export class ParkGame {
     this.persist();
   }
 
+  get nextParkLevel() { return PARK_LEVELS[this.data.parkLevel + 1] || null; }
+
   expandPark() {
-    if (this.data.parkExpanded) return;
-    if (this.data.level < 3 || this.data.coins < 500) return this.setNotice('擴建需要 Lv.3 並準備 500 金幣喔！');
-    this.data.coins -= 500;
+    const next = this.nextParkLevel;
+    if (!next) return this.setNotice('樂園已經擴建到最大囉！');
+    if (this.data.level < next.needLevel || this.data.coins < next.cost) return this.setNotice(`擴建「${next.name}」需要 Lv.${next.needLevel} 並準備 ${next.cost} 金幣喔！`);
+    this.data.coins -= next.cost;
+    this.data.parkLevel = next.level;
     this.data.parkExpanded = true;
-    this.notice = '樂園擴建完成！現在有更多空間可以佈置了。';
+    this.notice = `樂園升級為「${next.name}」！空間變大，最多可放 ${next.maxItems} 件裝飾。`;
     this.persist();
   }
 

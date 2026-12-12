@@ -14,3 +14,6 @@
 }
 .phaser-park-mount canvas { display: block; width: 100% !important; height: 100% !important; }
 .park-scene .scene-dog { display: none; }
+
+/* 自由裝潢編輯模式：需要拖曳，所以不能讓瀏覽器把觸控當成捲動 */
+.phaser-park-mount.editing { touch-action: none; cursor: crosshair; }
