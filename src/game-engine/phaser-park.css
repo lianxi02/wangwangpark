@@ -1,4 +1,4 @@
-/* Phaser layer sits above the existing park background and replaces its emoji dog. */
+/* Phaser 圖層疊在原本的樂園背景上，取代 emoji 狗狗。 */
 .park-scene { isolation: isolate; }
 .phaser-park-mount {
   position: absolute;
@@ -7,7 +7,10 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  touch-action: manipulation;
+  touch-action: pan-y;          /* 手機：允許上下捲動，輕點仍可摸狗狗 */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .phaser-park-mount canvas { display: block; width: 100% !important; height: 100% !important; }
 .park-scene .scene-dog { display: none; }

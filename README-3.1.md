@@ -1,56 +1,35 @@
-# 汪汪樂園 3.1 Phaser 整合檔（增量套件）
+# 汪汪樂園 3.1：Phaser 狗狗動畫與自主活動
 
-這是一份**增量整合套件**，不是完整第二階段專案 ZIP。它包含 Phaser 樂園動畫層與接線說明；不會改動 `auth.js`、`game.js`、Neon Auth、Data API 或資料表。
+這是完整專案（含 3.1），可直接覆蓋原本的專案資料夾。Neon 登入、`game.js`、`auth.js`、資料表皆未更動。
 
-## 1. 安裝 Phaser
-
-在原專案根目錄執行：
-
+## 安裝與執行
 ```bash
-npm install phaser@^4.0.0
+npm install        # 會安裝 phaser@^3.90 與 @neon/auth
+npm run dev
 ```
+`.env` 沿用原本設定（見 `.env.example`）。
 
-## 2. 放入檔案
+## 3.1 做了什麼
+- **常駐引擎**：整個 App 只有一個 Phaser.Game；`renderGame()` 重繪時只是把 canvas 搬進新的樂園區塊，狗狗不會被重置、也不會累積 WebGL context。
+- **使用玩家真正擁有的狗狗**（最多同時顯示 8 隻，正在陪伴的一定會顯示），12 種狗各有外觀：耳型、尾型、花紋、體型、蝴蝶結等。
+- **動作**：待機（呼吸、眨眼、擺頭）、走路、跑步（耳朵後飄、吐舌、揚塵）、坐下、睡覺（zzz）、開心跳跳。
+- **自主移動**：隨機選目的地、左右轉向（有轉身動畫）、近大遠小的深度縮放、依 y 排序、互相避讓。
+- **互動**：點狗狗 → 摸摸（愛心、對話泡泡、開心表情）；按「和狗狗玩耍」→ 丟球，狗狗跑去追。
+- 領養新狗狗時，新狗狗會彈出進場；名字標籤顯示，陪伴中的狗狗有 ★。
+- 手機：不攔截觸控（可正常上下捲動）、高 DPI 清晰渲染（上限 2x）、容器尺寸改變自動調整。
+- 動畫座標不寫入雲端，不會觸發存檔。
 
-把本套件的 `src/game-engine/PhaserPark.js` 與 `src/game-engine/phaser-park.css` 複製到原專案相同位置。
+## 檔案
+| 檔案 | 用途 |
+|---|---|
+| `src/game-engine/PhaserPark.js` | 常駐引擎：attach / detach / sync / cheer / destroy |
+| `src/game-engine/ParkScene.js` | 場景：狗狗管理、丟球、特效、避讓 |
+| `src/game-engine/DogActor.js` | 單隻狗狗：繪製 + 狀態機 + 動畫 |
+| `src/game-engine/dogProfiles.js` | 12 隻狗狗外觀設定（要調整造型改這裡） |
+| `src/game-engine/phaser-park.css` | canvas 版面 |
+| `src/main.js` | 僅改 4 處：import、`renderGame` 前 detach、玩耍按鈕 cheer、bindGame 結尾 attach/sync |
 
-## 3. 修改 src/main.js
-
-在現有 import 區塊加入：
-
-```js
-import { mountPhaserPark } from './game-engine/PhaserPark.js';
-import './game-engine/phaser-park.css';
-```
-
-在 `bindGame()` 函式最後（所有既有事件綁定之後）加入：
-
-```js
-const park = document.querySelector('.park-scene');
-if (park && !park.querySelector('.phaser-park-mount')) {
-  const mount = document.createElement('div');
-  mount.className = 'phaser-park-mount';
-  park.appendChild(mount);
-  mountPhaserPark(mount, {
-    onDogTap: (dogId, dogName) => {
-      g.setNotice(`你摸摸了${dogName}！汪汪好開心！`);
-    },
-  });
-}
-```
-
-> 注意：你的 `renderGame()` 每次重繪會重建樂園 DOM，因此 Phaser 會在新場景中重新建立；切換到其他分頁時舊 canvas 隨 DOM 一起移除。若未來要長時間維持單一 Phaser instance，再把引擎生命週期提升到 app 層管理。
-
-## 4. 建置
-
-```bash
-npm run build
-```
-
-## 目前套件內容與限制
-
-- 兩隻狗狗（奶油、波波）以 Phaser Graphics 程式繪製，不依賴外部圖片。
-- 具備自主選擇目的地、走動、待機、腿部擺動及點擊開心反應。
-- 會依容器尺寸調整，支援手機與桌面。
-- 這是 3.1 的可運作原型動畫層，尚非正式美術 Sprite Sheet；狗狗角色造型後續可換成正式透明 PNG 動畫素材。
-- Neon 存檔資料格式不變，動畫座標不寫入雲端，避免每幀觸發存檔。
+## 已知限制
+- 造型是程式繪製的原型，**尚未在瀏覽器實際目視調整**（我這邊無法安裝 Phaser 執行）；坐下／趴睡的姿勢、狗狗大小可能需要微調，數值集中在 `dogProfiles.js` 與 `DogActor.update()`。
+- 使用 Phaser 3.90（原 README 寫 Phaser 4，但 package.json 本來就是 3.90，沿用較穩定）。
+- 之後換正式美術時，只需替換 `DogActor.build()`。
