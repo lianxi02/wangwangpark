@@ -26,6 +26,13 @@ function ellipsePoly(cx, cy, rx, ry, rot, n = 14) {
 const RATE = { walk: 6, work: 7, sit: 4.5, lie: 3.2, happy: 11, eat: 8 };
 const WORK_SPEED = { kitchen: 3.4, garden: 2.2, lumber: 4.4, dock: 1.6, mine: 4.0 };
 const HAPPY_WORDS = ['汪！', '汪汪！', '嘿嘿～', '再摸摸！', '好開心！'];
+// 每隻狗的個性小動作（閒著或坐著時偶爾做）
+const QUIRKS = {
+  momo: ['wiggle', 'tilt'], dodo: ['tilt', 'sniff'], pipi: ['shake', 'wiggle'], bobo: ['wiggle', 'yawn'],
+  lucky: ['sniff', 'tilt'], mimi: ['shake', 'tilt'], toto: ['yawn', 'sniff'], kiki: ['tilt', 'sniff'],
+  coco: ['sniff', 'wiggle'], nini: ['wiggle', 'shake'], yoyo: ['howl', 'tilt'], daisy: ['wiggle', 'tilt'],
+};
+const QUIRK_DUR = { tilt: 1.6, sniff: 1.6, shake: 0.9, wiggle: 1.4, howl: 2.2, yawn: 1.8 };
 const TOOL_BASE = { kitchen: 0.15, garden: 0.1, lumber: -0.3, dock: 0.25, mine: -0.3 };
 
 /**
@@ -56,6 +63,7 @@ export class ChibiDog {
     this.zT = 0;
     this.emoteT = rnd(8, 18);
     this.catchT = rnd(4, 8);
+    this.quirk = { type: null, t: 0, dur: 1, next: rnd(6, 14) };
     this.lastPet = -1;
     this.age = animateIn ? 0 : 1;
     this.leaving = false; this.leaveT = 0; this.dead = false;
@@ -82,8 +90,9 @@ export class ChibiDog {
 
     const makeLeg = (hx, far) => {
       const g = s.add.graphics();
-      g.fillStyle(far ? dark : coat, 1); g.fillRoundedRect(-3.2, 0, 6.4, 10, 3);
-      g.fillStyle(p.socks || p.marking === 'collie' ? accent : (far ? dark : coat), 1); g.fillEllipse(0.6, 9.5, 8, 4);
+      g.fillStyle(far ? dark : coat, 1); g.fillRoundedRect(-3.9, 0, 7.8, 9, 3.8);
+      g.fillStyle(p.socks || p.marking === 'collie' ? accent : (far ? dark : coat), 1); g.fillEllipse(0.6, 8.6, 9.6, 5);
+      if (!far) { g.fillStyle(0xffffff, 0.16); g.fillEllipse(-1, 3, 2.2, 4); }
       g.setPosition(hx, -9);
       return g;
     };
@@ -101,15 +110,18 @@ export class ChibiDog {
 
     // 身體：平塗 + 下方陰影 + 肚皮 + 高光
     const body = s.add.graphics();
-    body.fillStyle(coat, 1); body.fillEllipse(-2, -4, 34, 24);
-    body.fillStyle(dark, 0.55); body.fillEllipse(-2, 3, 30, 11);
+    body.fillStyle(coat, 1); body.fillEllipse(-2, -4, 32, 26);
+    body.fillStyle(dark, 0.5); body.fillEllipse(-2, 4, 28, 11);
     if (p.marking === 'belly' || p.marking === 'shiba' || p.marking === 'husky') { body.fillStyle(accent, 1); body.fillEllipse(3, 2, 18, 12); }
     if (p.marking === 'collie') { body.fillStyle(accent, 1); body.fillEllipse(9, -1, 11, 17); }
     body.fillStyle(0xffffff, 0.2); body.fillEllipse(-6, -11, 16, 5);
     if (p.chestFluff) { body.fillStyle(accent, 1); body.fillCircle(11, 1, 4.5); body.fillCircle(8, 5, 4); }
+    body.lineStyle(1.2, shade(coat, 0.7), 0.5); body.strokeEllipse(-2, -4, 32, 26);
 
     // 頭
-    this.head = s.add.container(6, -12);
+    this.head = s.add.container(5, -11);
+    this.headS = 1.3;
+    this.head.setScale(this.headS);
     this.headC = s.add.container(2, -9);
     this.head.add(this.headC);
     this.buildHead(this.headC, sz);
@@ -125,7 +137,7 @@ export class ChibiDog {
     this.label = s.add.text(0, 14, this.name, { fontFamily: FONT, fontSize: '10px', fontStyle: 'bold', color: '#7a5a45', backgroundColor: '#fffaf0cc', padding: { x: 5, y: 1 } })
       .setOrigin(0.5).setResolution(s.res || 2).setAlpha(0);
 
-    this.zone = s.add.zone(0, -22, 46, 50);
+    this.zone = s.add.zone(2, -26, 54, 58);
     this.zone.setInteractive({ useHandCursor: true });
     this.zone.on('pointerdown', () => s.petDog(this));
 
@@ -159,46 +171,49 @@ export class ChibiDog {
 
     // 大圓頭
     const h = s.add.graphics();
-    h.fillStyle(coat, 1); h.fillEllipse(0, 0, 32, 27);
-    h.fillStyle(dark, 0.5); h.fillEllipse(0, 8, 28, 9);
+    h.fillStyle(coat, 1); h.fillEllipse(0, 0, 34, 28);
+    h.fillStyle(dark, 0.45); h.fillEllipse(0, 9, 30, 9);
     if (p.marking === 'husky') { h.fillStyle(accent, 1); h.fillEllipse(4, 5, 24, 17); h.fillStyle(shade(coat, 0.72), 1); h.fillEllipse(3, -9, 5, 9); }
     else if (p.marking === 'collie' || p.marking === 'blaze') { h.fillStyle(accent, 1); h.fillEllipse(3, -4, 8, 22); }
     else if (p.marking === 'shiba') { h.fillStyle(accent, 1); h.fillEllipse(-7, 6, 11, 9); h.fillEllipse(13, 6, 11, 9); }
-    if (p.brows) { h.fillStyle(p.marking === 'shiba' ? accent : 0xd9a066, 1); h.fillCircle(-3, -8, 1.8); h.fillCircle(9, -8, 1.8); }
+    if (p.brows) { h.fillStyle(p.marking === 'shiba' ? accent : 0xd9a066, 1); h.fillCircle(-5, -7, 2); h.fillCircle(11, -7, 2); }
     h.fillStyle(0xffffff, 0.25); h.fillEllipse(-6, -8, 11, 5);
+    h.lineStyle(1.2, shade(coat, 0.7), 0.5); h.strokeEllipse(0, 0, 34, 28);
     if (p.topknot) { h.fillStyle(coat, 1); h.fillCircle(2, -15, 7.5); h.fillStyle(0xffffff, 0.22); h.fillCircle(0, -17, 2.6); }
     c.add(h);
 
-    // 口鼻、鼻子、ω 嘴、腮紅
+    // 口鼻、鼻子、ω 嘴、腮紅（五官放低、距離拉開，臉看起來更幼）
     const m = s.add.graphics();
-    m.fillStyle(p.muzzle, 1); m.fillEllipse(4, 6, 14, 9.5);
-    m.fillStyle(0xff9aa5, 0.42); m.fillEllipse(-8, 5.5, 6.5, 3.8); m.fillEllipse(14, 5.5, 6.5, 3.8);
-    m.fillStyle(p.nose, 1); m.fillEllipse(4.5, 3.4, 5, 3.6);
-    m.fillStyle(0xffffff, 0.8); m.fillCircle(3.6, 2.6, 0.9);
-    m.lineStyle(1.2, 0x6b4a3b, 1);
-    m.beginPath(); m.arc(2.2, 7.4, 2.2, 0.15, 2.95, false); m.strokePath();
-    m.beginPath(); m.arc(6.8, 7.4, 2.2, 0.2, 3.0, false); m.strokePath();
+    m.fillStyle(p.muzzle, 1); m.fillEllipse(3, 9, 13, 8.5);
+    m.fillStyle(0xff8fa0, 0.55); m.fillEllipse(-10, 7, 8, 5); m.fillEllipse(16, 7, 8, 5);
+    m.fillStyle(0xffffff, 0.22); m.fillEllipse(-10.5, 6.2, 3, 1.6); m.fillEllipse(15.5, 6.2, 3, 1.6);
+    m.fillStyle(p.nose, 1); m.fillEllipse(3.5, 6.6, 5.2, 3.8);
+    m.fillStyle(0xffffff, 0.85); m.fillCircle(2.7, 5.8, 1);
+    m.lineStyle(1.3, 0x6b4a3b, 1);
+    m.beginPath(); m.arc(1.4, 9.2, 2.1, 0.15, 2.95, false); m.strokePath();
+    m.beginPath(); m.arc(5.6, 9.2, 2.1, 0.2, 3.0, false); m.strokePath();
     c.add(m);
 
     this.tongue = s.add.graphics();
-    this.tongue.fillStyle(0xf59ab0, 1); this.tongue.fillEllipse(4.5, 11.2, 3.8, 4.6);
+    this.tongue.fillStyle(0xf59ab0, 1); this.tongue.fillEllipse(3.5, 13.4, 4, 5);
+    this.tongue.fillStyle(0xe0728d, 1); this.tongue.fillRect(3.2, 11.8, 0.6, 2.8);
     this.tongue.setVisible(false);
     c.add(this.tongue);
     if (!behind) c.add(this.earNear.g);
 
-    // 眼睛：圓圓的黑點眼 + 高光
-    const dk = 0x2d201c, ex = [-4, 9];
+    // 眼睛：大大的水汪汪黑眼，雙高光
+    const dk = 0x2d201c, ex = [-5, 11];
     this.eyesOpen = s.add.graphics();
     ex.forEach(x => {
-      this.eyesOpen.fillStyle(p.iris || dk, 1); this.eyesOpen.fillEllipse(x, 0, 4.6, 5.6);
-      if (p.iris) { this.eyesOpen.fillStyle(dk, 1); this.eyesOpen.fillEllipse(x, 0, 2.8, 3.6); }
-      this.eyesOpen.fillStyle(0xffffff, 0.95); this.eyesOpen.fillCircle(x + 1, -1.3, 1.25);
-      this.eyesOpen.fillStyle(0xffffff, 0.6); this.eyesOpen.fillCircle(x - 0.9, 1.4, 0.6);
+      this.eyesOpen.fillStyle(p.iris || dk, 1); this.eyesOpen.fillEllipse(x, 1, 6.4, 7.6);
+      if (p.iris) { this.eyesOpen.fillStyle(dk, 1); this.eyesOpen.fillEllipse(x, 1.2, 3.8, 4.8); }
+      this.eyesOpen.fillStyle(0xffffff, 1); this.eyesOpen.fillCircle(x + 1.4, -1.4, 1.9);
+      this.eyesOpen.fillStyle(0xffffff, 0.8); this.eyesOpen.fillCircle(x - 1.3, 2.8, 0.95);
     });
-    this.eyesSleep = s.add.graphics(); this.eyesSleep.lineStyle(1.6, dk, 1);
-    ex.forEach(x => { this.eyesSleep.beginPath(); this.eyesSleep.arc(x, -0.5, 2.4, 0.2, Math.PI - 0.2, false); this.eyesSleep.strokePath(); });
-    this.eyesHappy = s.add.graphics(); this.eyesHappy.lineStyle(1.6, dk, 1);
-    ex.forEach(x => { this.eyesHappy.beginPath(); this.eyesHappy.arc(x, 1.2, 2.6, Math.PI + 0.15, TAU - 0.15, false); this.eyesHappy.strokePath(); });
+    this.eyesSleep = s.add.graphics(); this.eyesSleep.lineStyle(1.8, dk, 1);
+    ex.forEach(x => { this.eyesSleep.beginPath(); this.eyesSleep.arc(x, 0, 3, 0.2, Math.PI - 0.2, false); this.eyesSleep.strokePath(); });
+    this.eyesHappy = s.add.graphics(); this.eyesHappy.lineStyle(1.8, dk, 1);
+    ex.forEach(x => { this.eyesHappy.beginPath(); this.eyesHappy.arc(x, 2, 3.2, Math.PI + 0.15, TAU - 0.15, false); this.eyesHappy.strokePath(); });
     this.eyesSleep.setVisible(false); this.eyesHappy.setVisible(false);
     c.add([this.eyesOpen, this.eyesSleep, this.eyesHappy]);
 
@@ -208,7 +223,7 @@ export class ChibiDog {
       b.setPosition(-6, -12); b.setRotation(-0.3);
       this.bow = b; c.add(b);
     }
-    this.hatHost = s.add.container(2, -12);
+    this.hatHost = s.add.container(2, -12.5);
     c.add(this.hatHost);
   }
 
@@ -418,15 +433,42 @@ export class ChibiDog {
     this.toolPivot.setVisible(W > 0.15 && !!this.role);
     this.toolPivot.alpha = clamp(W * 1.4, 0, 1);
 
+    // 個性小動作：只在休息區、閒著或坐著時偶爾做
+    const Qs = this.quirk;
+    if (Qs.type) {
+      Qs.t += dt;
+      if (Qs.t >= Qs.dur || !(st === 'idle' || st === 'sit') || this.assign) { Qs.type = null; Qs.next = rnd(8, 18); }
+    } else {
+      Qs.next -= dt;
+      if (Qs.next <= 0 && (st === 'idle' || st === 'sit') && !this.assign && !this.leaving && this.age > 1) {
+        const list = QUIRKS[this.id] || ['tilt', 'wiggle'];
+        Qs.type = list[Math.floor(Math.random() * list.length)]; Qs.t = 0; Qs.dur = QUIRK_DUR[Qs.type] || 1.5;
+        if (Qs.type === 'howl') this.scene.spawnBubble(this.x, this.y - 70, '嗷嗚～');
+      } else if (Qs.next <= 0) Qs.next = rnd(2, 5);
+    }
+    const qe = Qs.type ? Math.sin(Math.PI * clamp(Qs.t / Qs.dur, 0, 1)) : 0;
+    const qk = Qs.type;
+    let qHead = 0, qBody = 0, qTail = 0;
+    if (qk === 'tilt') qHead = -0.3 * qe;
+    else if (qk === 'howl') qHead = -0.55 * qe;
+    else if (qk === 'sniff') qHead = (0.3 + Math.sin(t * 16) * 0.05) * qe;
+    else if (qk === 'shake') { qHead = Math.sin(t * 42) * 0.16 * qe; qBody = Math.sin(t * 42 + 1) * 0.1 * qe; }
+    else if (qk === 'wiggle') { qBody = Math.sin(t * 16) * 0.06 * qe; qTail = 14 * qe; }
+    else if (qk === 'yawn') qHead = -0.2 * qe;
+
     // 頭、尾巴、耳朵
     const droop = this.hungry ? 0.14 : 0;
     this.head.rotation =
       Math.sin(t * 0.8 + this.ph) * 0.05 * rest + Math.sin(g * 2) * 0.04 * A.walk
       + 0.3 * A.sit + 0.5 * A.lie - 0.12 * A.happy + Math.sin(t * 13) * 0.06 * A.happy
-      + (0.7 + Math.sin(t * 15) * 0.1) * A.eat + droop * (1 - A.lie) + 0.12 * W * (this.role === 'garden' ? 1 : 0);
-    this.head.y = -12 + 3 * A.lie + 2 * A.eat;
+      + (0.7 + Math.sin(t * 15) * 0.1) * A.eat + droop * (1 - A.lie) + 0.12 * W * (this.role === 'garden' ? 1 : 0) + qHead;
+    this.torso.rotation += qBody;
+    // 彈嫩感：被摸時頭彈跳、吃東西時臉頰鼓鼓、呼吸時微微起伏
+    const hs = this.headS * (1 + 0.012 * Math.sin(t * 2.2 + this.ph + 1) * rest);
+    this.head.setScale(hs * (1 + 0.07 * Math.abs(Math.sin(t * 15)) * A.eat + 0.05 * Math.sin(t * 22) * A.happy), hs * (1 - 0.04 * Math.abs(Math.sin(t * 15)) * A.eat - 0.05 * Math.sin(t * 22) * A.happy));
+    this.head.y = -11 + 3 * A.lie + 2 * A.eat;
     const mood = this.hungry ? 0.5 : (this.joyful ? 1.4 : 1);
-    this.tailPh += dt * (3 + 5 * A.walk + 20 * A.happy + 5 * W);
+    this.tailPh += dt * (3 + 5 * A.walk + 20 * A.happy + 5 * W + qTail);
     this.tail.rotation = Math.sin(this.tailPh) * (0.25 * mood + 0.35 * A.happy) * (1 - 0.8 * A.lie) + (this.hungry ? 0.3 : 0);
     const flap = Math.sin(g * 2) * 0.1 * A.walk, sway = Math.sin(t * 1.3 + this.ph) * 0.03, ed = this.hungry ? (this.hangs ? 0.08 : 0.22) : 0;
     this.earNear.g.rotation = this.earNear.base + flap + sway + ed;
@@ -437,11 +479,11 @@ export class ChibiDog {
     if (this.blinkIn <= 0) { this.blinkHold = 0.12; this.blinkIn = rnd(2, 5); }
     if (this.blinkHold > 0) this.blinkHold -= dt;
     const happyEyes = A.happy > 0.5;
-    const sleepEyes = A.lie > 0.6 || A.eat > 0.6 || (this.blinkHold > 0 && !happyEyes);
+    const sleepEyes = A.lie > 0.6 || A.eat > 0.6 || (qk === 'yawn' && qe > 0.3) || (qk === 'howl' && qe > 0.3) || (this.blinkHold > 0 && !happyEyes);
     this.eyesHappy.setVisible(happyEyes);
     this.eyesSleep.setVisible(!happyEyes && sleepEyes);
     this.eyesOpen.setVisible(!happyEyes && !sleepEyes);
-    this.tongue.setVisible(A.happy > 0.5 || A.eat > 0.5);
+    this.tongue.setVisible(A.happy > 0.5 || A.eat > 0.5 || (qk === 'yawn' && qe > 0.3));
 
     // 特效：睡覺 z、心情好時的音符、肚子餓的抱怨
     if (A.lie > 0.85) { this.zT -= dt; if (this.zT <= 0) { this.zT = 1.2; this.scene.spawnZ(this.x + this.dir * 16, this.y - 30); } } else this.zT = 0.4;
