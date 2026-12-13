@@ -90,8 +90,8 @@ export class ChibiDog {
 
     const makeLeg = (hx, far) => {
       const g = s.add.graphics();
-      g.fillStyle(far ? dark : coat, 1); g.fillRoundedRect(-3.9, 0, 7.8, 9, 3.8);
-      g.fillStyle(p.socks || p.marking === 'collie' ? accent : (far ? dark : coat), 1); g.fillEllipse(0.6, 8.6, 9.6, 5);
+      g.fillStyle(far ? dark : coat, 1); g.fillRoundedRect(-3.9, 0, 7.8, 12, 3.8);
+      g.fillStyle(p.socks || p.marking === 'collie' ? accent : (far ? dark : coat), 1); g.fillEllipse(0.6, 11.4, 10, 5.2);
       if (!far) { g.fillStyle(0xffffff, 0.16); g.fillEllipse(-1, 3, 2.2, 4); }
       g.setPosition(hx, -9);
       return g;
@@ -110,16 +110,16 @@ export class ChibiDog {
 
     // 身體：平塗 + 下方陰影 + 肚皮 + 高光
     const body = s.add.graphics();
-    body.fillStyle(coat, 1); body.fillEllipse(-2, -4, 32, 26);
-    body.fillStyle(dark, 0.5); body.fillEllipse(-2, 4, 28, 11);
+    body.fillStyle(coat, 1); body.fillEllipse(-2, -3, 30, 24);
+    body.fillStyle(dark, 0.4); body.fillEllipse(-2, 4, 26, 10);
     if (p.marking === 'belly' || p.marking === 'shiba' || p.marking === 'husky') { body.fillStyle(accent, 1); body.fillEllipse(3, 2, 18, 12); }
     if (p.marking === 'collie') { body.fillStyle(accent, 1); body.fillEllipse(9, -1, 11, 17); }
     body.fillStyle(0xffffff, 0.2); body.fillEllipse(-6, -11, 16, 5);
     if (p.chestFluff) { body.fillStyle(accent, 1); body.fillCircle(11, 1, 4.5); body.fillCircle(8, 5, 4); }
-    body.lineStyle(1.2, shade(coat, 0.7), 0.5); body.strokeEllipse(-2, -4, 32, 26);
+    body.lineStyle(1.2, shade(coat, 0.7), 0.5); body.strokeEllipse(-2, -3, 30, 24);
 
     // 頭
-    this.head = s.add.container(5, -11);
+    this.head = s.add.container(4, -10);
     this.headS = 1.3;
     this.head.setScale(this.headS);
     this.headC = s.add.container(2, -9);
@@ -131,13 +131,13 @@ export class ChibiDog {
     this.toolPivot = s.add.container(12, -3);
 
     this.torso.add([this.tail, body, this.toolPivot, this.head]);
-    this.view.add([this.legBF, this.legFF, this.torso, this.legBN, this.legFN]);
+    this.view.add([this.legBF, this.legFF, this.legBN, this.legFN, this.torso]);
 
     // 名字（點狗狗或選取時才顯示，平時保持畫面乾淨）
     this.label = s.add.text(0, 14, this.name, { fontFamily: FONT, fontSize: '10px', fontStyle: 'bold', color: '#7a5a45', backgroundColor: '#fffaf0cc', padding: { x: 5, y: 1 } })
       .setOrigin(0.5).setResolution(s.res || 2).setAlpha(0);
 
-    this.zone = s.add.zone(2, -26, 54, 58);
+    this.zone = s.add.zone(2, -24, 54, 56);
     this.zone.setInteractive({ useHandCursor: true });
     this.zone.on('pointerdown', () => s.petDog(this));
 
@@ -160,9 +160,9 @@ export class ChibiDog {
     this.earFar = this.makeEar(true);
     this.earNear = this.makeEar(false);
     const spec = {
-      pointy: [[-8, -11, -0.15], [12, -12, 0.12]], semi: [[-8, -11, 0.1], [12, -12, 0.4]], bat: [[-8, -11, -0.15], [12, -12, 0.1]],
-      floppy: [[13, -9, -0.1], [-11, -8, 0.08]], puff: [[13, -8, -0.1], [-12, -7, 0.08]], butterfly: [[8, -11, 0.5], [-9, -9, -0.55]],
-    }[p.ear] || [[-8, -11, -0.15], [12, -12, 0.12]];
+      pointy: [[-10, -9, -0.32], [15, -9, 0.32]], semi: [[-10, -10, -0.3], [15, -10, 0.55]], bat: [[-10, -10, -0.4], [15, -10, 0.4]],
+      floppy: [[19, -6, -0.12], [-15, -6, 0.12]], puff: [[19, -5, -0.1], [-15, -5, 0.1]], butterfly: [[12, -10, 0.55], [-9, -10, -0.55]],
+    }[p.ear] || [[-10, -10, -0.42], [15, -10, 0.42]];
     this.earFar.g.setPosition(spec[0][0], spec[0][1]); this.earFar.base = spec[0][2];
     this.earNear.g.setPosition(spec[1][0], spec[1][1]); this.earNear.base = spec[1][2];
     this.hangs = ['floppy', 'puff'].includes(p.ear);
@@ -171,49 +171,47 @@ export class ChibiDog {
 
     // 大圓頭
     const h = s.add.graphics();
-    h.fillStyle(coat, 1); h.fillEllipse(0, 0, 34, 28);
-    h.fillStyle(dark, 0.45); h.fillEllipse(0, 9, 30, 9);
+    h.fillStyle(coat, 1); h.fillEllipse(2, 0, 39, 30);
+    h.fillStyle(dark, 0.22); h.fillEllipse(2, 10, 33, 8);
     if (p.marking === 'husky') { h.fillStyle(accent, 1); h.fillEllipse(4, 5, 24, 17); h.fillStyle(shade(coat, 0.72), 1); h.fillEllipse(3, -9, 5, 9); }
     else if (p.marking === 'collie' || p.marking === 'blaze') { h.fillStyle(accent, 1); h.fillEllipse(3, -4, 8, 22); }
     else if (p.marking === 'shiba') { h.fillStyle(accent, 1); h.fillEllipse(-7, 6, 11, 9); h.fillEllipse(13, 6, 11, 9); }
-    if (p.brows) { h.fillStyle(p.marking === 'shiba' ? accent : 0xd9a066, 1); h.fillCircle(-5, -7, 2); h.fillCircle(11, -7, 2); }
+    if (p.brows) { h.fillStyle(p.marking === 'shiba' ? accent : 0xd9a066, 1); h.fillCircle(-6, -4.5, 1.8); h.fillCircle(10, -4.5, 1.8); }
     h.fillStyle(0xffffff, 0.25); h.fillEllipse(-6, -8, 11, 5);
-    h.lineStyle(1.2, shade(coat, 0.7), 0.5); h.strokeEllipse(0, 0, 34, 28);
+    h.lineStyle(1.1, shade(coat, 0.72), 0.35); h.strokeEllipse(2, 0, 39, 30);
     if (p.topknot) { h.fillStyle(coat, 1); h.fillCircle(2, -15, 7.5); h.fillStyle(0xffffff, 0.22); h.fillCircle(0, -17, 2.6); }
     c.add(h);
 
-    // 口鼻、鼻子、ω 嘴、腮紅（五官放低、距離拉開，臉看起來更幼）
+    // 五官：小小的豆豆眼、迷你鼻子與 ω 嘴、粉嫩腮紅（貓咪和湯式的簡單臉）
     const m = s.add.graphics();
-    m.fillStyle(p.muzzle, 1); m.fillEllipse(3, 9, 13, 8.5);
-    m.fillStyle(0xff8fa0, 0.55); m.fillEllipse(-10, 7, 8, 5); m.fillEllipse(16, 7, 8, 5);
-    m.fillStyle(0xffffff, 0.22); m.fillEllipse(-10.5, 6.2, 3, 1.6); m.fillEllipse(15.5, 6.2, 3, 1.6);
-    m.fillStyle(p.nose, 1); m.fillEllipse(3.5, 6.6, 5.2, 3.8);
-    m.fillStyle(0xffffff, 0.85); m.fillCircle(2.7, 5.8, 1);
-    m.lineStyle(1.3, 0x6b4a3b, 1);
-    m.beginPath(); m.arc(1.4, 9.2, 2.1, 0.15, 2.95, false); m.strokePath();
-    m.beginPath(); m.arc(5.6, 9.2, 2.1, 0.2, 3.0, false); m.strokePath();
+    const muzzleA = (p.marking === 'mask' || p.marking === 'husky') ? 0.95 : 0.55;
+    m.fillStyle(p.muzzle, muzzleA); m.fillEllipse(2, 9, 13, 8.5);
+    m.fillStyle(0xff8fa0, 0.62); m.fillEllipse(-9.5, 8, 7.5, 4.6); m.fillEllipse(13.5, 8, 7.5, 4.6);
+    m.fillStyle(p.nose, 1); m.fillEllipse(2, 6.4, 4, 2.8);
+    m.fillStyle(0xffffff, 0.8); m.fillCircle(1.2, 5.8, 0.7);
+    m.lineStyle(1.1, 0x6b4a3b, 1);
+    m.beginPath(); m.arc(0.7, 8.4, 1.5, 0.2, 2.9, false); m.strokePath();
+    m.beginPath(); m.arc(3.5, 8.4, 1.5, 0.25, 2.95, false); m.strokePath();
     c.add(m);
 
     this.tongue = s.add.graphics();
-    this.tongue.fillStyle(0xf59ab0, 1); this.tongue.fillEllipse(3.5, 13.4, 4, 5);
-    this.tongue.fillStyle(0xe0728d, 1); this.tongue.fillRect(3.2, 11.8, 0.6, 2.8);
+    this.tongue.fillStyle(0xf59ab0, 1); this.tongue.fillEllipse(2.1, 12.3, 3.4, 4.2);
     this.tongue.setVisible(false);
     c.add(this.tongue);
     if (!behind) c.add(this.earNear.g);
 
-    // 眼睛：大大的水汪汪黑眼，雙高光
-    const dk = 0x2d201c, ex = [-5, 11];
+    // 眼睛：黑亮的豆豆眼，一顆小高光，距離拉開
+    const dk = 0x2d201c, ex = [-6, 10];
     this.eyesOpen = s.add.graphics();
     ex.forEach(x => {
-      this.eyesOpen.fillStyle(p.iris || dk, 1); this.eyesOpen.fillEllipse(x, 1, 6.4, 7.6);
-      if (p.iris) { this.eyesOpen.fillStyle(dk, 1); this.eyesOpen.fillEllipse(x, 1.2, 3.8, 4.8); }
-      this.eyesOpen.fillStyle(0xffffff, 1); this.eyesOpen.fillCircle(x + 1.4, -1.4, 1.9);
-      this.eyesOpen.fillStyle(0xffffff, 0.8); this.eyesOpen.fillCircle(x - 1.3, 2.8, 0.95);
+      this.eyesOpen.fillStyle(p.iris || dk, 1); this.eyesOpen.fillEllipse(x, 3, 4.6, 5.8);
+      if (p.iris) { this.eyesOpen.fillStyle(dk, 1); this.eyesOpen.fillEllipse(x, 3.2, 2.8, 3.8); }
+      this.eyesOpen.fillStyle(0xffffff, 1); this.eyesOpen.fillCircle(x + 0.9, 1.4, 1.15);
     });
-    this.eyesSleep = s.add.graphics(); this.eyesSleep.lineStyle(1.8, dk, 1);
-    ex.forEach(x => { this.eyesSleep.beginPath(); this.eyesSleep.arc(x, 0, 3, 0.2, Math.PI - 0.2, false); this.eyesSleep.strokePath(); });
-    this.eyesHappy = s.add.graphics(); this.eyesHappy.lineStyle(1.8, dk, 1);
-    ex.forEach(x => { this.eyesHappy.beginPath(); this.eyesHappy.arc(x, 2, 3.2, Math.PI + 0.15, TAU - 0.15, false); this.eyesHappy.strokePath(); });
+    this.eyesSleep = s.add.graphics(); this.eyesSleep.lineStyle(1.6, dk, 1);
+    ex.forEach(x => { this.eyesSleep.beginPath(); this.eyesSleep.arc(x, 2.5, 2.4, 0.2, Math.PI - 0.2, false); this.eyesSleep.strokePath(); });
+    this.eyesHappy = s.add.graphics(); this.eyesHappy.lineStyle(1.6, dk, 1);
+    ex.forEach(x => { this.eyesHappy.beginPath(); this.eyesHappy.arc(x, 4, 2.6, Math.PI + 0.15, TAU - 0.15, false); this.eyesHappy.strokePath(); });
     this.eyesSleep.setVisible(false); this.eyesHappy.setVisible(false);
     c.add([this.eyesOpen, this.eyesSleep, this.eyesHappy]);
 
@@ -223,22 +221,22 @@ export class ChibiDog {
       b.setPosition(-6, -12); b.setRotation(-0.3);
       this.bow = b; c.add(b);
     }
-    this.hatHost = s.add.container(2, -12.5);
+    this.hatHost = s.add.container(2, -13);
     c.add(this.hatHost);
   }
 
   makeEar(far) {
     const s = this.scene, p = this.p, g = s.add.graphics();
     const col = far ? shade(p.earColor, 0.86) : p.earColor, inner = 0xf3b4b0;
-    const h = 13 * (p.earSize || 1);
+    const h = 11 * (p.earSize || 1);
     switch (p.ear) {
-      case 'bat': g.fillStyle(col, 1); g.fillEllipse(0, -6, 11, 15); g.fillStyle(inner, 0.7); g.fillEllipse(0, -5, 5.5, 9); break;
-      case 'floppy': g.fillStyle(col, 1); g.fillEllipse(0, 6, 9, 16); g.fillStyle(0xffffff, 0.16); g.fillEllipse(-1.5, 3, 2.4, 8); break;
-      case 'puff': g.fillStyle(col, 1); g.fillCircle(0, 6, 7); g.fillStyle(0xffffff, 0.18); g.fillCircle(-1.5, 4, 2.4); break;
-      case 'butterfly': g.fillStyle(col, 1); g.fillEllipse(0, -8, 12, 18); g.fillStyle(p.accent, 0.9); g.fillEllipse(0, -7, 6, 11); break;
+      case 'bat': g.fillStyle(col, 1); g.fillEllipse(0, -4, 11, 10); g.fillStyle(inner, 0.7); g.fillEllipse(0, -3.5, 5.5, 6); break;
+      case 'floppy': g.fillStyle(col, 1); g.fillEllipse(0, 5, 9, 12); g.fillStyle(0xffffff, 0.16); g.fillEllipse(-1.5, 3, 2.4, 6); break;
+      case 'puff': g.fillStyle(col, 1); g.fillCircle(0, 5, 6.5); g.fillStyle(0xffffff, 0.18); g.fillCircle(-1.5, 4, 2.4); break;
+      case 'butterfly': g.fillStyle(col, 1); g.fillEllipse(0, -5, 11, 12); g.fillStyle(p.accent, 0.9); g.fillEllipse(0, -4.5, 5.5, 7); break;
       default:
-        g.fillStyle(col, 1); g.fillTriangle(-5.5, 3, 5.5, 3, 0, -h); g.fillCircle(0, -h + 2.2, 2.4);
-        g.fillStyle(inner, 0.75); g.fillTriangle(-2.6, 2, 2.6, 2, 0, -h * 0.62);
+        g.fillStyle(col, 1); g.fillTriangle(-6.6, 0, 6.6, 0, 0, -h * 0.95); g.fillEllipse(0, 0.5, 13.2, 9);
+        g.fillStyle(inner, 0.7); g.fillTriangle(-3, 1, 3, 1, 0, -h * 0.5); g.fillEllipse(0, 1.5, 6, 4);
     }
     return { g, base: 0 };
   }
@@ -466,7 +464,7 @@ export class ChibiDog {
     // 彈嫩感：被摸時頭彈跳、吃東西時臉頰鼓鼓、呼吸時微微起伏
     const hs = this.headS * (1 + 0.012 * Math.sin(t * 2.2 + this.ph + 1) * rest);
     this.head.setScale(hs * (1 + 0.07 * Math.abs(Math.sin(t * 15)) * A.eat + 0.05 * Math.sin(t * 22) * A.happy), hs * (1 - 0.04 * Math.abs(Math.sin(t * 15)) * A.eat - 0.05 * Math.sin(t * 22) * A.happy));
-    this.head.y = -11 + 3 * A.lie + 2 * A.eat;
+    this.head.y = -10 + 3 * A.lie + 2 * A.eat;
     const mood = this.hungry ? 0.5 : (this.joyful ? 1.4 : 1);
     this.tailPh += dt * (3 + 5 * A.walk + 20 * A.happy + 5 * W + qTail);
     this.tail.rotation = Math.sin(this.tailPh) * (0.25 * mood + 0.35 * A.happy) * (1 - 0.8 * A.lie) + (this.hungry ? 0.3 : 0);
