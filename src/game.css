@@ -24,16 +24,65 @@
 .aff-line{margin-top:4px;font-size:10px;color:#e07a96;font-weight:850}
 
 /* ───────── 3.3 樂園等級與自由裝潢 ───────── */
-.park-scene.level-1{height:260px}
-.park-scene.level-2{height:300px;background:linear-gradient(#cfe9f5 0 46%,#a9d08f 46% 100%)}
-.park-scene.level-2:after{background:#8fbf79}
-.park-scene.edit{box-shadow:inset 0 0 0 2px #ffffffb0}
-.decorate-panel .park-scene{margin-top:2px}
 @media(max-width:650px){
-  .park-scene.level-1{height:220px}
-  .park-scene.level-2{height:250px}
   .care-bar{grid-template-columns:70px 1fr;row-gap:2px}
   .care-bar b{grid-column:2;text-align:left}
   .food-btn{padding:9px 4px}
   .food-btn span{font-size:22px}
 }
+
+/* ───── 4.0 放置村莊 ───── */
+.res-bar{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 0}
+.res-pill,.income-pill{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:20px;background:#fff;border:1px solid #f0e5dc;font-size:12px;color:#80624e}
+.res-pill b{font-variant-numeric:tabular-nums}
+.res-pill.coin{background:#fff3d6;border-color:#f3dba6;font-weight:900}
+.income-pill{background:#eef7e9;border-color:#dcebd2;color:#628050;font-weight:850}
+.income-pill.soft{background:#fff0f3;border-color:#f6dbe2;color:#b36a7c}
+.village-panel{padding:10px;margin-bottom:14px}
+.village-scene{position:relative;width:100%;aspect-ratio:64/44;border-radius:15px;overflow:hidden;background:#bfe3ee;touch-action:pan-y}
+.village-hint{margin:9px 4px 2px;text-align:center;font-size:10px;color:#b09a88}
+.plot-panel{margin-bottom:14px}
+.plot-desc{margin:0 0 12px;font-size:12px;line-height:1.7;color:#a18c7e}
+.plot-stats{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.plot-stats span{padding:6px 10px;border-radius:14px;background:#fff7ed;font-size:11px;color:#9d754e;font-weight:800}
+.tip-list{margin:0;padding-left:18px;font-size:12px;line-height:1.9;color:#8d7260}
+.tip-warn{color:#c0653f;font-weight:800;list-style:none;margin-left:-18px}
+.tip-warn.big{padding:9px 12px;border-radius:11px;background:#fff1e8;font-size:12px;margin:0 0 12px}
+.build-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.build-card{display:grid;gap:5px;justify-items:center;text-align:center;padding:13px 9px;border:1px solid #f0e5dc;border-radius:16px;background:#fffaf5}
+.build-card .build-emoji{font-size:38px}
+.build-card h3{margin:0;font-size:13px;color:#6d5344}
+.build-card p{margin:0;font-size:10px;line-height:1.5;color:#a18c7e;min-height:44px}
+.build-card button,.dog-chip,.slot button{cursor:pointer}
+.build-card button{width:100%;border:0;border-radius:10px;padding:9px;background:#d98f6c;color:#fff;font-size:11px;font-weight:900}
+.build-card button:disabled,.big-btn:disabled{background:#eee6df;color:#b8a99d;cursor:not-allowed}
+.cost-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.cost{display:inline-block;padding:3px 7px;border-radius:10px;background:#eef7e9;color:#628050;font-size:10px;font-weight:850}
+.cost.lack{background:#fdebe4;color:#c0653f}
+.slot-list{display:grid;gap:8px;margin-bottom:12px}
+.slot{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:13px;border:1px solid #f0e5dc;background:#fffaf5}
+.slot.empty{border-style:dashed;color:#b5a090}
+.slot-emoji{font-size:26px;width:34px;text-align:center}
+.slot div{flex:1;min-width:0}
+.slot b,.slot small{display:block}.slot b{font-size:12px;color:#6d5344}.slot small{font-size:10px;color:#a8846b;margin-top:2px}
+.slot button{border:1px solid #edd8c9;background:#fff;color:#b87959;border-radius:9px;padding:7px 10px;font-size:10px;font-weight:850}
+.cand-title{font-size:11px;font-weight:850;color:#947b68;margin:4px 0 8px}
+.cand-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.dog-chip{flex:none;display:grid;gap:2px;justify-items:center;min-width:104px;padding:10px;border:1px solid #f0e0d0;border-radius:14px;background:#fff;color:#755c4a}
+.dog-chip span{font-size:24px}.dog-chip b{font-size:12px}.dog-chip small{font-size:9px;color:#a8846b}
+.dog-chip.spec{border-color:#f3c98a;background:#fff8e8}
+.dog-chip:hover{transform:translateY(-2px)}
+.plot-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:6px}
+.big-btn{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;border-radius:13px;padding:12px 16px;background:#d98f6c;color:#fff;font-size:12px;font-weight:900;cursor:pointer}
+.big-btn .cost{background:#ffffff30;color:#fff}.big-btn .cost.lack{background:#ffffff;color:#c0653f}
+.hint{font-size:10px;color:#a8846b}
+.soft-btn.danger{color:#b4584a;border-color:#f0cfc8;background:#fff5f2}
+.roster-row{display:flex;gap:9px;overflow-x:auto;padding-bottom:4px}
+.roster-chip{flex:none;display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #f0e5dc;border-radius:14px;background:#fffaf5}
+.roster-chip .r-emoji{font-size:25px}.roster-chip b,.roster-chip small{display:block}.roster-chip b{font-size:12px}.roster-chip small{font-size:10px;color:#a8846b}
+.r-mood{font-size:18px}
+.spec-line,.aff-line{font-size:10px;color:#a8846b;margin:2px 0 4px}
+.mood-tag{font-size:11px;color:#a8846b;font-weight:700}
+.care-track .xp{background:linear-gradient(90deg,#8fc3e6,#a9dba5)}
+@media(max-width:900px){.build-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.build-grid{grid-template-columns:repeat(2,1fr)}.game-shell{padding-top:14px}.res-pill,.income-pill{padding:6px 9px;font-size:11px}.slot{flex-wrap:wrap}}
