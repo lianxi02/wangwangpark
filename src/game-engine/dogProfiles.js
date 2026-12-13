@@ -1,6 +1,5 @@
 // 12 隻狗狗的外觀設定（對應 game.js 的 DOGS id）。
-// 不依賴外部圖片：全部用 Phaser Graphics 以程式繪製。
-// 之後若有正式美術，只需要替換 DogActor 的繪製部分，不影響其他系統。
+// 參考《貓咪和湯》的圓潤水彩繪本萌感：保留 12 種犬種特徵，全部用 Phaser Graphics 繪製。
 
 export function shade(hex, f) {
   const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
@@ -18,26 +17,74 @@ export function colorToInt(color, fallback = 0xe6b45f) {
 
 // ear: pointy | semi | bat | floppy | puff | butterfly
 // tail: nub | stick | plume | curl | pom
-// marking: belly | collie | husky | mask | shiba | blaze | none
+// marking: belly | collie | husky | mask | shiba | blaze | tanpoints | none
 const PROFILES = {
-  momo:  { coat: 0xf3b571, accent: 0xfff1dc, earColor: 0xd98f4e, ear: 'pointy', tail: 'nub', marking: 'belly', socks: true, scale: 1.0, bodyW: 36, bodyH: 20, leg: 9, head: 12, speed: 0.95 },
-  dodo:  { coat: 0xe0964f, accent: 0xfff1dc, earColor: 0xc97f3c, ear: 'pointy', tail: 'curl', marking: 'shiba', brows: true, cheekFluff: true, scale: 1.0, bodyW: 30, bodyH: 19, leg: 13, head: 11.5, speed: 1.05 },
-  pipi:  { coat: 0xe8c6a9, accent: 0xf7e3d2, earColor: 0xd9b394, ear: 'puff', tail: 'pom', marking: 'none', bow: 0xff8fb0, topknot: true, puffLegs: true, scale: 0.95, bodyW: 28, bodyH: 19, leg: 14, head: 11, speed: 1.0 },
-  bobo:  { coat: 0xf2d6a6, accent: 0xfff3da, earColor: 0xe3bc82, ear: 'pointy', earSize: 0.7, tail: 'curl', marking: 'none', ruff: true, scale: 0.82, bodyW: 25, bodyH: 18, leg: 8, head: 11, speed: 0.9 },
-  lucky: { coat: 0xe6b45f, accent: 0xf6d89b, earColor: 0xc9923f, ear: 'floppy', tail: 'plume', marking: 'belly', chestFluff: true, scale: 1.22, bodyW: 36, bodyH: 21, leg: 16, head: 12.5, speed: 1.05 },
-  mimi:  { coat: 0xf4eee5, accent: 0xffffff, earColor: 0xeae0d2, ear: 'floppy', tail: 'curl', marking: 'none', bow: 0x8fc4ff, cheekFluff: true, scale: 0.85, bodyW: 26, bodyH: 18, leg: 9, head: 11, speed: 0.9 },
-  toto:  { coat: 0xc9a58b, accent: 0x7a5d4c, earColor: 0xb08a70, ear: 'bat', tail: 'nub', marking: 'mask', scale: 1.0, bodyW: 31, bodyH: 22, leg: 10, head: 13, speed: 0.9 },
-  kiki:  { coat: 0x4a3d37, accent: 0xffffff, earColor: 0x3a2f2a, ear: 'semi', tail: 'plume', marking: 'collie', socks: true, brows: true, chestFluff: true, scale: 1.08, bodyW: 34, bodyH: 19, leg: 15, head: 11.5, speed: 1.2 },
-  coco:  { coat: 0xb06a3e, accent: 0xd9a477, earColor: 0x8f5230, ear: 'floppy', tail: 'stick', marking: 'belly', scale: 1.0, bodyW: 48, bodyH: 15, leg: 7, head: 10.5, speed: 1.0 },
-  nini:  { coat: 0xfffaf0, accent: 0xffffff, earColor: 0xf3e8d4, ear: 'pointy', earSize: 0.75, tail: 'curl', marking: 'none', ruff: true, chestFluff: true, scale: 1.12, bodyW: 33, bodyH: 21, leg: 12, head: 12.5, speed: 1.0 },
-  yoyo:  { coat: 0x8f9eb2, accent: 0xffffff, earColor: 0x75849a, ear: 'pointy', tail: 'curl', marking: 'husky', iris: 0x4aa3e0, cheekFluff: true, scale: 1.15, bodyW: 36, bodyH: 20, leg: 15, head: 12.5, speed: 1.25 },
-  daisy: { coat: 0xf3e6d3, accent: 0xffffff, earColor: 0xb4693e, ear: 'butterfly', tail: 'curl', marking: 'blaze', brows: true, scale: 0.85, bodyW: 26, bodyH: 18, leg: 11, head: 10.5, speed: 1.0 },
+  momo: {
+    coat: 0xf2b572, accent: 0xfff4e2, earColor: 0xdf954e,
+    ear: 'pointy', earSize: 1.12, tail: 'nub', marking: 'collie',
+    socks: true, chestFluff: true, scale: 0.98, bodyStretch: 1.08, legLen: 0.85,
+  },
+  dodo: {
+    coat: 0xe3964f, accent: 0xfff3df, earColor: 0xcc7f3c,
+    ear: 'pointy', earSize: 0.98, tail: 'curl', marking: 'shiba',
+    brows: true, cheekFluff: true, scale: 1.0, bodyStretch: 1.0,
+  },
+  pipi: {
+    coat: 0xe9c4a4, accent: 0xfcf0e3, earColor: 0xdcb390,
+    ear: 'puff', tail: 'pom', marking: 'none',
+    bow: 0xff8ea8, topknot: true, puffLegs: true, scale: 0.95, bodyStretch: 0.96,
+  },
+  bobo: {
+    coat: 0xf4d59c, accent: 0xfff7e4, earColor: 0xe6bc7b,
+    ear: 'pointy', earSize: 0.68, tail: 'curl', marking: 'belly',
+    ruff: true, cheekFluff: true, scale: 0.88, bodyStretch: 0.92,
+  },
+  lucky: {
+    coat: 0xe8b45c, accent: 0xfae3b0, earColor: 0xd0963e,
+    ear: 'floppy', earSize: 1.08, tail: 'plume', marking: 'belly',
+    chestFluff: true, scale: 1.14, bodyStretch: 1.04,
+  },
+  mimi: {
+    coat: 0xfaf6ef, accent: 0xffffff, earColor: 0xf0e5d5,
+    ear: 'floppy', earSize: 0.92, tail: 'curl', marking: 'none',
+    bow: 0x8bc2ff, topknot: true, cheekFluff: true, scale: 0.88, bodyStretch: 0.94,
+  },
+  toto: {
+    coat: 0xd2b093, accent: 0x735648, earColor: 0xb99173,
+    ear: 'bat', earSize: 1.08, tail: 'nub', marking: 'mask',
+    wrinkle: true, scale: 0.98, bodyStretch: 1.02, legLen: 0.88,
+  },
+  kiki: {
+    coat: 0x4d3f39, accent: 0xfcfaf6, earColor: 0x3b2f2a,
+    ear: 'semi', earSize: 1.02, tail: 'plume', marking: 'collie',
+    socks: true, brows: true, chestFluff: true, scale: 1.05, bodyStretch: 1.02,
+  },
+  coco: {
+    coat: 0xb06b42, accent: 0xe0aa79, earColor: 0x8f5230,
+    ear: 'floppy', earSize: 1.12, tail: 'stick', marking: 'tanpoints',
+    brows: true, scale: 0.96, bodyStretch: 1.28, legLen: 0.72,
+  },
+  nini: {
+    coat: 0xfefaf2, accent: 0xffffff, earColor: 0xf3e5cf,
+    ear: 'pointy', earSize: 0.76, tail: 'curl', marking: 'none',
+    ruff: true, chestFluff: true, cheekFluff: true, scale: 1.1, bodyStretch: 1.0,
+  },
+  yoyo: {
+    coat: 0x92a2b8, accent: 0xfafcff, earColor: 0x76869d,
+    ear: 'pointy', earSize: 1.02, tail: 'curl', marking: 'husky',
+    iris: 0x57b2eb, cheekFluff: true, scale: 1.1, bodyStretch: 1.02,
+  },
+  daisy: {
+    coat: 0xf7eee2, accent: 0xffffff, earColor: 0xb76c40,
+    ear: 'butterfly', earSize: 1.12, tail: 'plume', marking: 'blaze',
+    patchColor: 0xb76c40, brows: true, scale: 0.88, bodyStretch: 0.95,
+  },
 };
 
 const DEFAULTS = {
   ear: 'pointy', earSize: 1, tail: 'stick', marking: 'belly',
-  scale: 1, bodyW: 32, bodyH: 20, leg: 12, head: 11.5, speed: 1,
-  nose: 0x3a2b26, eye: 0x3d2c27,
+  scale: 1, bodyStretch: 1, legLen: 1,
+  nose: 0x433029, eye: 0x34241e, outline: 0x5c4237,
 };
 
 /** 取得狗狗外觀；未知 id 會依 DOGS.color 自動產生一份通用外觀。 */
@@ -47,7 +94,7 @@ export function getProfile(id, fallbackColor) {
     return { coat, accent: shade(coat, 1.5), earColor: shade(coat, 0.82) };
   })();
   const p = { ...DEFAULTS, ...base };
-  p.outline = p.outline ?? shade(p.coat, 0.74);
-  p.muzzle = p.muzzle ?? (p.marking === 'mask' ? 0x6e5446 : p.accent);
+  p.outline = base.outline ?? 0x5c4237;
+  p.muzzle = p.muzzle ?? (p.marking === 'mask' ? 0x6e5346 : (p.marking === 'tanpoints' ? p.accent : 0xfff8ee));
   return p;
 }

@@ -1,0 +1,6 @@
+{
+  "name": "汪汪樂園｜狗狗小鎮",
+  "description": "療癒系狗狗小鎮放置經營遊戲，擁有《貓咪和湯》風格的可愛 Q 版狗狗與童話森林村莊。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
