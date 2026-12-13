@@ -126,6 +126,30 @@ export function moodInfo(stat) {
   return { emoji: '🥺', label: '想要陪伴' };
 }
 
+// ───────────────────────── 4.2 客人來訪 / 委託板 ─────────────────────────
+// 客人想喝的湯需要「廚房 + 指定建築有狗狗駐守」；招待成功拿小費並累積友好度（全村產量加成）。
+export const GUEST_KINDS = [
+  { id:'rabbit',   emoji:'🐰', name:'小白兔', dish:'紅蘿蔔濃湯',   needs:['garden'] },
+  { id:'cat',      emoji:'🐱', name:'橘貓',   dish:'鮮魚湯',       needs:['dock'] },
+  { id:'bear',     emoji:'🐻', name:'小熊',   dish:'蜂蜜暖湯',     needs:[] },
+  { id:'fox',      emoji:'🦊', name:'狐狸',   dish:'海陸大鍋湯',   needs:['garden', 'dock'] },
+  { id:'panda',    emoji:'🐼', name:'熊貓',   dish:'竹筍湯',       needs:['garden'] },
+  { id:'squirrel', emoji:'🐿️', name:'松鼠',   dish:'堅果燉湯',     needs:['lumber'] },
+  { id:'penguin',  emoji:'🐧', name:'企鵝',   dish:'冰魚湯',       needs:['dock'] },
+  { id:'hedgehog', emoji:'🦔', name:'刺蝟',   dish:'岩鹽香菇湯',   needs:['mine'] },
+];
+export const GUEST_MAX = 3;
+export const GUEST_STAY_MIN = 12;              // 客人最多等幾分鐘
+const GUEST_GAP = [60, 110];                  // 兩位客人到訪的間隔（秒）
+const FRIEND_STEPS = [1, 3, 6, 10, 15];       // 友好度各等級所需招待次數
+export const FRIEND_CAP = 15;                 // 友好度帶來的產量加成上限（%）
+export const friendLevel = points => FRIEND_STEPS.filter(n => points >= n).length;
+export const friendNext = points => FRIEND_STEPS.find(n => points < n) ?? null;
+export const BOARD_SLOTS = 3;
+export const BOARD_COOLDOWN = 120;            // 完成後多久出現新委託（秒）
+export const BOARD_UNIT = { wood:2.5, stone:4.5 }; // 每單位的基礎價值（金幣）
+const rnd = (a, b) => a + Math.random() * (b - a);
+
 const TASKS = [
   { id:'earn', title:'賺取 500 金幣', desc:'讓狗狗們努力工作吧！', target:500, reward:60, xp:15 },
   { id:'upgrade', title:'升級一座建築', desc:'投資村莊，產量更高。', target:1, reward:50, xp:15 },
@@ -133,9 +157,11 @@ const TASKS = [
   { id:'pet5', title:'摸摸狗狗 5 次', desc:'點點村莊裡的狗狗，增加親密度。', target:5, reward:40, xp:12 },
   { id:'adopt', title:'雇用一位新夥伴', desc:'到狗狗頁面迎接新朋友。', target:1, reward:60, xp:18 },
   { id:'buy', title:'替村莊添購裝飾', desc:'裝飾品會提升全村產量。', target:1, reward:45, xp:15 },
+  { id:'serve', title:'招待 2 位客人', desc:'客人想喝的湯，要有對應的建築駐守才煮得出來。', target:2, reward:55, xp:15 },
+  { id:'board', title:'完成一件委託', desc:'到委託板交付木材或石頭。', target:1, reward:50, xp:15 },
 ];
 
-const emptyProgress = () => ({ earn:0, upgrade:0, feed1:0, pet5:0, adopt:0, buy:0 });
+const emptyProgress = () => ({ earn:0, upgrade:0, feed1:0, pet5:0, adopt:0, buy:0, serve:0, board:0 });
 const today = () => new Date().toLocaleDateString('en-CA');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const emptyRes = () => ({ wood:0, veg:0, fish:0, stone:0 });
@@ -159,6 +185,8 @@ function defaultState(user) {
     taskDate: today(),
     taskProgress: emptyProgress(),
     claimedTasks: [],
+    guests: [], nextGuestAt: Date.now() + 30000, friends: {}, guestsServed: 0,
+    board: [null, null, null], boardDone: 0,
   };
 }
 
@@ -199,6 +227,15 @@ export class ParkGame {
     d.dogStats = d.dogStats || {};
     d.taskProgress = { ...emptyProgress(), ...(d.taskProgress || {}) };
     d.plotsUnlocked = clamp(Number(d.plotsUnlocked) || 3, 3, PLOT_COUNT);
+    d.guests = (Array.isArray(d.guests) ? d.guests : []).filter(g => g && GUEST_KINDS.some(k => k.id === g.kind) && Number.isFinite(g.arrive)).slice(0, GUEST_MAX);
+    d.friends = (d.friends && typeof d.friends === 'object') ? d.friends : {};
+    d.guestsServed = Number(d.guestsServed) || 0; d.boardDone = Number(d.boardDone) || 0;
+    if (!Number.isFinite(d.nextGuestAt)) d.nextGuestAt = Date.now() + 30000;
+    d.board = Array.from({ length: BOARD_SLOTS }, (_, i) => {
+      const q = Array.isArray(d.board) ? d.board[i] : null;
+      if (q && BOARD_UNIT[q.res] && q.need > 0 && q.reward > 0) return q;
+      return q && Number.isFinite(q.readyAt) ? { readyAt: q.readyAt } : null;
+    });
     d.decor = Array.from(new Set((d.decor || []).filter(id => ITEMS.some(i => i.id === id))));
     while (d.plots.length < PLOT_COUNT) d.plots.push(null);
     d.plots.length = PLOT_COUNT;
@@ -426,6 +463,10 @@ export class ParkGame {
     return Math.min(COMFORT_CAP, sum);
   }
 
+  /** 全村產量加成 = 裝飾舒適度 + 客人友好度 */
+  bonusPct() { return this.comfortPct() + this.friendPct(); }
+  friendPct() { return Math.min(FRIEND_CAP, GUEST_KINDS.reduce((t, k) => t + friendLevel(this.data.friends[k.id] || 0), 0)); }
+
   plotEff(i) {
     const p = this.data.plots[i];
     if (!p) return 0;
@@ -436,7 +477,7 @@ export class ParkGame {
   plotRate(i) {
     const p = this.data.plots[i];
     if (!p || !p.workers.length) return 0;
-    return buildingRate(p.type, p.level) * this.plotEff(i) * (1 + this.comfortPct() / 100);
+    return buildingRate(p.type, p.level) * this.plotEff(i) * (1 + this.bonusPct() / 100);
   }
 
   /** 預估每秒金幣（HUD 顯示用）：廚房吃到的食材 × 湯的價值 */
@@ -474,6 +515,7 @@ export class ParkGame {
     const n = Math.max(1, Math.ceil(dt / 30)), h = dt / n;
     for (let k = 0; k < n; k++) this.step(h);
     this.decayStats(now);
+    this.updateGuests(now); this.refreshBoard(now);
     const res = {};
     Object.keys(d.res).forEach(k => { res[k] = d.res[k] - before.res[k]; });
     const rep = { dt: real, coins: d.coins - before.coins, res, levelUps: this.levelUps.splice(0) };
@@ -484,8 +526,95 @@ export class ParkGame {
     return rep;
   }
 
+  // ───────────────────────── 客人來訪 ─────────────────────────
+  staffed(type) { return this.data.plots.some(p => p && p.type === type && p.workers.length > 0); }
+  guestKind(g) { return GUEST_KINDS.find(k => k.id === g.kind); }
+  /** 這位客人的湯還缺哪些建築駐守（空陣列＝可以招待） */
+  guestMissing(g) { return ['kitchen', ...this.guestKind(g).needs].filter(t => !this.staffed(t)); }
+  guestTip(g) { return Math.round(Math.max(30, this.incomePerSec() * 150) * (1 + 0.25 * this.guestKind(g).needs.length)); }
+  guestLeft(g, now = Date.now()) { return Math.max(0, GUEST_STAY_MIN * 60 - (now - g.arrive) / 1000); }
+
+  /** 到訪與離開；回傳是否有變動 */
+  updateGuests(now = Date.now()) {
+    const d = this.data, n0 = d.guests.length;
+    d.guests = d.guests.filter(g => now - g.arrive < GUEST_STAY_MIN * 60000);
+    let changed = d.guests.length !== n0;
+    if (!this.staffed('kitchen')) return changed;
+    if (now - d.nextGuestAt > GUEST_STAY_MIN * 60000) d.nextGuestAt = now - rnd(0, 5 * 60000); // 離開很久：回來時客人剛到不久
+    while (d.guests.length < GUEST_MAX && now >= d.nextGuestAt) {
+      const eligible = GUEST_KINDS.filter(k => k.needs.every(t => this.staffed(t)) && !d.guests.some(g => g.kind === k.id));
+      const fresh = GUEST_KINDS.filter(k => !d.guests.some(g => g.kind === k.id));
+      const pool = (eligible.length && Math.random() < 0.75) ? eligible : (fresh.length ? fresh : GUEST_KINDS);
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      d.guests.push({ id: `g${Math.floor(d.nextGuestAt)}${Math.floor(Math.random() * 1000)}`, kind: kind.id, arrive: d.nextGuestAt });
+      d.nextGuestAt += rnd(...GUEST_GAP) * 1000;
+      changed = true;
+    }
+    if (d.guests.length >= GUEST_MAX && now >= d.nextGuestAt) d.nextGuestAt = now + rnd(...GUEST_GAP) * 1000;
+    return changed;
+  }
+
+  serveGuest(id) {
+    const d = this.data, g = d.guests.find(x => x.id === id);
+    if (!g) return false;
+    const k = this.guestKind(g), missing = this.guestMissing(g);
+    if (missing.length) return this.setNotice(`${k.name}想喝「${k.dish}」，還缺：${missing.map(t => BUILDINGS[t].name).join('、')}要有狗狗駐守。`);
+    const tip = this.guestTip(g), before = friendLevel(d.friends[k.id] || 0);
+    d.coins += tip; d.totalEarned += tip;
+    d.friends[k.id] = (d.friends[k.id] || 0) + 1;
+    d.guests = d.guests.filter(x => x.id !== id);
+    d.guestsServed += 1;
+    d.taskProgress.serve = Math.min(2, (d.taskProgress.serve || 0) + 1);
+    const after = friendLevel(d.friends[k.id]);
+    this.notice = after > before
+      ? `${k.emoji}${k.name}喝完${k.dish}超滿意，給了 ${tip} 金幣小費！成為「Lv.${after} 熟客」，全村產量 +1%。`
+      : `${k.emoji}${k.name}喝完${k.dish}很開心，留下 ${tip} 金幣小費！`;
+    this.addXp(8);
+    this.persist();
+    return true;
+  }
+
+  // ───────────────────────── 委託板 ─────────────────────────
+  boardRate(res) { let r = 0; this.data.plots.forEach((p, i) => { if (p && BUILDINGS[p.type].out === res) r += this.plotRate(i); }); return r; }
+
+  makeQuest(res) {
+    const need = Math.max(10, Math.round(this.boardRate(res) * 270 / 5) * 5);
+    return { id: `q${Date.now()}${Math.floor(Math.random() * 1000)}`, res, need, reward: Math.round(need * BOARD_UNIT[res] * rnd(1.1, 1.5)), xp: Math.round(6 + need / 10) };
+  }
+
+  refreshBoard(now = Date.now()) {
+    const d = this.data; let changed = false;
+    d.board.forEach((q, i) => {
+      if (q && q.need) return;
+      if (q && q.readyAt > now) return;
+      const opts = Object.keys(BOARD_UNIT).filter(r => this.boardRate(r) > 0);
+      if (!opts.length) { if (q) { d.board[i] = null; changed = true; } return; }
+      const others = d.board.filter(x => x && x.need).map(x => x.res);
+      const fresh = opts.filter(r => !others.includes(r));
+      const pool = fresh.length ? fresh : opts;
+      d.board[i] = this.makeQuest(pool[Math.floor(Math.random() * pool.length)]);
+      changed = true;
+    });
+    return changed;
+  }
+
+  deliverQuest(i) {
+    const d = this.data, q = d.board[i];
+    if (!q || !q.need) return false;
+    if (d.res[q.res] < q.need) return this.setNotice(`${RESOURCES[q.res].name}還不夠：需要 ${q.need}，目前 ${Math.floor(d.res[q.res])}。`);
+    d.res[q.res] -= q.need;
+    d.coins += q.reward; d.totalEarned += q.reward;
+    d.board[i] = { readyAt: Date.now() + BOARD_COOLDOWN * 1000 };
+    d.boardDone += 1;
+    d.taskProgress.board = 1;
+    this.notice = `委託完成！交付 ${RESOURCES[q.res].emoji}${q.need}，獲得 ${q.reward} 金幣與 ${q.xp} EXP。`;
+    this.addXp(q.xp);
+    this.persist();
+    return true;
+  }
+
   step(h) {
-    const d = this.data, bonus = 1 + this.comfortPct() / 100;
+    const d = this.data, bonus = 1 + this.bonusPct() / 100;
     const kitchens = [];
     d.plots.forEach((p, i) => {
       if (!p || !p.workers.length) return;

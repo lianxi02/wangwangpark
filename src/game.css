@@ -86,3 +86,33 @@
 .care-track .xp{background:linear-gradient(90deg,#8fc3e6,#a9dba5)}
 @media(max-width:900px){.build-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){.build-grid{grid-template-columns:repeat(2,1fr)}.game-shell{padding-top:14px}.res-pill,.income-pill{padding:6px 9px;font-size:11px}.slot{flex-wrap:wrap}}
+
+/* ───── 4.2 客人來訪 / 委託板 ───── */
+.guest-panel,.board-panel{margin-bottom:14px}
+.guest-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.guest-card{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #f3dcc3;border-radius:16px;background:linear-gradient(135deg,#fffaf0,#fff3e2);animation:guestIn .35s ease-out}
+.guest-card.blocked{background:#fbf7f3;border-color:#efe5dc}
+@keyframes guestIn{from{transform:translateY(8px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.guest-emoji{font-size:38px;flex:none;filter:drop-shadow(0 3px 2px #7a4b2a22)}
+.guest-body{flex:1;min-width:0;display:grid;gap:2px}
+.guest-body b{font-size:13px;color:#6d5344}.guest-body span{font-size:11px;color:#8d7260}.guest-body small{font-size:10px;color:#b09a88}
+.lv-tag{background:#fff0f3;color:#b36a7c;border-radius:9px;padding:1px 6px;font-size:9px}
+.need-line{color:#c0653f!important;font-weight:800}
+.guest-act{display:grid;gap:6px;justify-items:end}
+.guest-act button,.q-card button{border:0;border-radius:10px;padding:8px 13px;background:#d98f6c;color:#fff;font-size:11px;font-weight:900;cursor:pointer}
+.guest-act button.ghost{background:#e9dfd6;color:#9c8571}
+.q-card button:disabled{background:#eee6df;color:#b8a99d;cursor:not-allowed}
+.friend-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px;padding-top:11px;border-top:1px dashed #f0e5dc}
+.friend-row small{font-size:10px;color:#b09a88;margin-right:4px}
+.friend-chip{display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border-radius:14px;background:#f6f0ea;font-size:15px;filter:grayscale(1);opacity:.55}
+.friend-chip b{font-size:10px;color:#9d754e}
+.friend-chip.on{filter:none;opacity:1;background:#fff3e2}
+.q-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.q-card{display:grid;gap:7px;padding:13px;border:1px solid #efdcc6;border-radius:16px;background:#fffaf2}
+.q-card.idle{background:#faf6f1;border-style:dashed;color:#b5a090;align-content:center;text-align:center}
+.q-title{font-size:12px;font-weight:900;color:#6d5344}
+.q-need{font-size:14px;color:#80624e}.q-need.small{font-size:10px;line-height:1.6;color:#b5a090}
+.q-bar{height:7px;border-radius:20px;background:#f3e9df;overflow:hidden}
+.q-bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#9fd28a,#f3c25c);transition:width .4s}
+.q-reward{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:900px){.guest-list,.q-grid{grid-template-columns:1fr}}

@@ -1,7 +1,7 @@
 import './style.css';
 import './game.css';
 import { auth } from './auth.js';
-import { ParkGame, DOGS, ITEMS, FOODS, BUILDINGS, BUILDING_ORDER, RESOURCES, DOG_SPECIALTY, SLOTS_BY_LEVEL, MAX_BUILDING_LEVEL, upgradeCost, buildingRate, affectionInfo, moodInfo, jobXpNeed } from './game.js';
+import { ParkGame, DOGS, ITEMS, FOODS, BUILDINGS, BUILDING_ORDER, RESOURCES, DOG_SPECIALTY, SLOTS_BY_LEVEL, MAX_BUILDING_LEVEL, upgradeCost, buildingRate, affectionInfo, moodInfo, jobXpNeed, GUEST_KINDS, GUEST_MAX, GUEST_STAY_MIN, FRIEND_CAP, friendLevel, friendNext, BOARD_SLOTS } from './game.js';
 import { createParkEngine } from './game-engine/PhaserPark.js';
 import './game-engine/phaser-park.css';
 
@@ -36,11 +36,30 @@ function updateHud() {
   set('hud-coins', fmt(g.data.coins));
   Object.keys(RESOURCES).forEach(k => set('hud-' + k, fmt(g.data.res[k])));
   set('hud-income', g.incomePerSec().toFixed(1));
-  set('hud-comfort', g.comfortPct());
+  set('hud-comfort', g.bonusPct());
+  const now = Date.now();
+  document.querySelectorAll('.g-left').forEach(el => { const m = Math.max(0, Math.ceil((GUEST_STAY_MIN * 60 - (now - Number(el.dataset.arrive)) / 1000) / 60)); el.textContent = `${m} 分鐘`; });
+  document.querySelectorAll('.q-card[data-res]').forEach(el => {
+    const have = Math.floor(g.data.res[el.dataset.res] || 0), need = Number(el.dataset.need);
+    const h = el.querySelector('.q-have'); if (h) h.textContent = have;
+    const bar = el.querySelector('.q-bar i'); if (bar) bar.style.width = Math.min(100, have / need * 100) + '%';
+    const btn = el.querySelector('[data-deliver]'); if (btn) btn.disabled = have < need;
+  });
+  document.querySelectorAll('.q-cool').forEach(el => { el.textContent = `${Math.max(0, Math.ceil((Number(el.dataset.ready) - now) / 1000))} 秒`; });
 }
+let lastSig = '', lastGuestIds = null;
+const sigOf = g => g.data.guests.map(x => x.id).join(',') + '|' + g.data.board.map(q => (q && q.need ? q.id : q ? 'cd' : '-')).join(',');
 function gameTick() {
   const g = state.game; if (!g || !g.data) return;
   const rep = g.advance();
+  const sig = sigOf(g), ids = g.data.guests.map(x => x.id);
+  if (lastGuestIds && parkEngine) {
+    const fresh = g.data.guests.filter(x => !lastGuestIds.includes(x.id));
+    const ki = g.data.plots.findIndex(p => p && p.type === 'kitchen');
+    if (fresh.length && ki >= 0) parkEngine.popups(fresh.map(x => ({ plot: ki, text: `${GUEST_KINDS.find(k => k.id === x.kind).emoji} 來訪！`, color: '#b8742f' })));
+  }
+  lastGuestIds = ids;
+  if (sig !== lastSig) { lastSig = sig; if (g.view === 'home') { renderGame(); return; } }
   tickCount += 1;
   updateHud();
   if (rep?.levelUps?.length) { const u = rep.levelUps[rep.levelUps.length - 1]; g.setNotice(`${g.dogName(u.id)}工作經驗變多了，升到 Lv.${u.level}！工作更有效率了。`); }
@@ -96,7 +115,7 @@ async function handleReset(event){event.preventDefault();if(!authReady())return;
 function shell(content) {
   const g=state.game,d=g.data;
   const resPills=Object.entries(RESOURCES).map(([k,r])=>`<span class="res-pill" title="${r.name}">${r.emoji} <b id="hud-${k}">${fmt(d.res[k])}</b></span>`).join('');
-  return `<main class="game-shell"><header class="game-top"><a class="game-logo" href="#" data-nav="home"><span>🐾</span><span><b>汪汪樂園</b><small>狗狗小鎮・放置經營</small></span></a><div class="player-stats"><span class="stat-pill">⭐ Lv.${d.level}</span><button class="avatar-pill" id="profile-btn">${esc(d.nickname)} ▾</button></div></header><div class="res-bar"><span class="res-pill coin" title="金幣">🪙 <b id="hud-coins">${fmt(d.coins)}</b></span>${resPills}<span class="income-pill" title="預估每秒金幣收入（含裝飾舒適度加成）">⚡ +<b id="hud-income">${g.incomePerSec().toFixed(1)}</b>/秒</span><span class="income-pill soft" title="裝飾品帶來的全村產量加成">🌷 +<b id="hud-comfort">${g.comfortPct()}</b>%</span></div><div class="level-strip"><div class="level-copy"><b>Lv.${d.level} 村長</b><span>${d.xp} / ${d.level*100} EXP</span></div><div class="xp-track"><i style="width:${Math.min(100,d.xp/(d.level*100)*100)}%"></i></div></div><nav class="game-nav">${[['home','🏡','村莊'],['dogs','🐶','狗狗'],['shop','🛍️','商店'],['tasks','📋','每日任務']].map(([id,ico,label])=>`<button data-nav="${id}" class="nav-btn ${g.view===id?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</nav>${g.notice?`<div class="game-notice">${esc(g.notice)}</div>`:''}${content}<footer class="game-footer">🐾 讓每一隻狗狗都有喜歡的工作 <button id="save-now">☁️ 立即儲存</button><button id="logout">登出</button></footer></main>`;
+  return `<main class="game-shell"><header class="game-top"><a class="game-logo" href="#" data-nav="home"><span>🐾</span><span><b>汪汪樂園</b><small>狗狗小鎮・放置經營</small></span></a><div class="player-stats"><span class="stat-pill">⭐ Lv.${d.level}</span><button class="avatar-pill" id="profile-btn">${esc(d.nickname)} ▾</button></div></header><div class="res-bar"><span class="res-pill coin" title="金幣">🪙 <b id="hud-coins">${fmt(d.coins)}</b></span>${resPills}<span class="income-pill" title="預估每秒金幣收入（含裝飾舒適度加成）">⚡ +<b id="hud-income">${g.incomePerSec().toFixed(1)}</b>/秒</span><span class="income-pill soft" title="裝飾舒適度與客人友好度帶來的全村產量加成">🌷 +<b id="hud-comfort">${g.bonusPct()}</b>%</span></div><div class="level-strip"><div class="level-copy"><b>Lv.${d.level} 村長</b><span>${d.xp} / ${d.level*100} EXP</span></div><div class="xp-track"><i style="width:${Math.min(100,d.xp/(d.level*100)*100)}%"></i></div></div><nav class="game-nav">${[['home','🏡','村莊'],['dogs','🐶','狗狗'],['shop','🛍️','商店'],['tasks','📋','每日任務']].map(([id,ico,label])=>`<button data-nav="${id}" class="nav-btn ${g.view===id?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</nav>${g.notice?`<div class="game-notice">${esc(g.notice)}</div>`:''}${content}<footer class="game-footer">🐾 讓每一隻狗狗都有喜歡的工作 <button id="save-now">☁️ 立即儲存</button><button id="logout">登出</button></footer></main>`;
 }
 function renderGame(){ if(!state.game)return; const g=state.game; let content=''; if(g.view==='dogs')content=dogsView(g);else if(g.view==='shop')content=shopView(g);else if(g.view==='tasks')content=tasksView(g);else content=homeView(g); parkEngine?.detach(); app.innerHTML=shell(content); bindGame(); }
 
@@ -134,9 +153,29 @@ function plotPanel(g){
   const candHtml=p.workers.length<slots?(candidates.length?`<div class="cand-title">派駐狗狗（點選）</div><div class="cand-row">${candidates.map(id=>{const dog=DOGS.find(x=>x.id===id),spec=DOG_SPECIALTY[id]===p.type;return `<button class="dog-chip ${spec?'spec':''}" data-assign="${id}" data-plot="${i}"><span>${dog.emoji}</span><b>${dog.name}</b><small>${jobLabel(g,id)}・×${g.workerEff(id,p.type).toFixed(2)}${spec?' ⭐':''}</small></button>`;}).join('')}</div>`:'<p class="care-tip">所有狗狗都已經在這裡工作了。到「狗狗」頁面可以雇用更多夥伴！</p>'):'';
   return `<section class="panel plot-panel">${head(`${def.emoji} ${def.name}　Lv.${p.level}`,'BUILDING')}<p class="plot-desc">${def.desc}</p><div class="plot-stats"><span>⚙️ ${outText}</span><span>🐶 ${p.workers.length}/${slots} 位</span><span>🌷 舒適度 +${g.comfortPct()}%</span></div>${!p.workers.length?'<p class="tip-warn big">💤 還沒有狗狗駐守，這座建築暫停運作。</p>':''}${def.id==='kitchen'&&g.kitchenStarved()?'<p class="tip-warn big">❗ 食材供應跟不上廚房，多蓋蔬菜園或釣魚碼頭吧。</p>':''}<div class="slot-list">${slotsHtml}</div>${candHtml}<div class="plot-actions"><button class="big-btn" data-upgrade="${i}" ${canUp?'':'disabled'}>${maxed?'已是最高等級':`⬆️ 升級到 Lv.${p.level+1}`} ${cost?costChips(g,cost):''}</button>${!maxed&&SLOTS_BY_LEVEL[p.level+1]>slots?'<small class="hint">升級後多一個工作位</small>':''}<button class="soft-btn danger" data-demolish="${i}">🔨 拆除（退回 ${fmt((p.spent||0)*0.5)} 金幣）</button></div></section>`;
 }
+function guestPanel(g){
+  const d=g.data, now=Date.now();
+  const cards=d.guests.map(x=>{
+    const k=g.guestKind(x), miss=g.guestMissing(x), tip=g.guestTip(x), lv=friendLevel(d.friends[k.id]||0);
+    return `<article class="guest-card ${miss.length?'blocked':''}"><div class="guest-emoji">${k.emoji}</div><div class="guest-body"><b>${k.name}${lv?` <small class="lv-tag">熟客 Lv.${lv}</small>`:''}</b><span>想喝「${k.dish}」</span><small>⏳ 還能等 <span class="g-left" data-arrive="${x.arrive}">${Math.max(0,Math.ceil(g.guestLeft(x,now)/60))} 分鐘</span></small>${miss.length?`<small class="need-line">需要駐守：${miss.map(t=>`${BUILDINGS[t].emoji}${BUILDINGS[t].name}`).join('、')}</small>`:''}</div><div class="guest-act"><span class="cost">🪙 約 ${fmt(tip)}</span><button data-serve="${x.id}" class="${miss.length?'ghost':''}">招待</button></div></article>`;
+  }).join('');
+  const hasKitchen=g.staffed('kitchen');
+  const empty=hasKitchen?`<p class="care-tip">客人會陸續來訪（最多 ${GUEST_MAX} 位同時等待）。多蓋不同的建築，就能招待更多種客人！</p>`:`<p class="tip-warn big">🍲 燉湯廚房要有狗狗駐守，客人才會上門。</p>`;
+  const fr=GUEST_KINDS.map(k=>{const pts=d.friends[k.id]||0,lv=friendLevel(pts),nx=friendNext(pts);return `<span class="friend-chip ${pts?'on':''}" title="${k.name}：已招待 ${pts} 次${nx?`，再 ${nx-pts} 次升級`:'（滿級）'}">${k.emoji}<b>${lv}</b></span>`;}).join('');
+  return `<section class="panel guest-panel"><div class="panel-heading"><div><span class="eyebrow">VISITORS</span><h2>🍲 客人來訪</h2></div><span class="income-pill soft" title="每位熟客等級 +1% 全村產量，上限 ${FRIEND_CAP}%">💞 友好度 +${g.friendPct()}%</span></div><div class="guest-list">${cards}</div>${d.guests.length?'':empty}<div class="friend-row"><small>熟客圖鑑</small>${fr}</div></section>`;
+}
+function boardPanel(g){
+  const d=g.data, now=Date.now();
+  const slots=d.board.map((q,i)=>{
+    if(q&&q.need){const r=RESOURCES[q.res],have=Math.floor(d.res[q.res]||0);return `<article class="q-card" data-res="${q.res}" data-need="${q.need}"><div class="q-title">📜 交付${r.name}</div><div class="q-need">${r.emoji} <b class="q-have">${have}</b> / ${q.need}</div><div class="q-bar"><i style="width:${Math.min(100,have/q.need*100)}%"></i></div><div class="q-reward"><span class="cost">🪙 ${fmt(q.reward)}</span><span class="cost">⭐ ${q.xp} EXP</span></div><button data-deliver="${i}" ${have>=q.need?'':'disabled'}>交付</button></article>`;}
+    if(q)return `<article class="q-card idle"><div class="q-title">⏳ 新的委託準備中…</div><div class="q-need"><span class="q-cool" data-ready="${q.readyAt}">${Math.max(0,Math.ceil((q.readyAt-now)/1000))} 秒</span></div></article>`;
+    return `<article class="q-card idle"><div class="q-title">📜 空白的委託</div><div class="q-need small">蓋「伐木場」或「石頭礦坑」並派狗狗駐守後，這裡會出現委託。</div></article>`;
+  }).join('');
+  return `<section class="panel board-panel"><div class="panel-heading"><div><span class="eyebrow">QUEST BOARD</span><h2>📋 委託板</h2></div><small class="hint">已完成 ${d.boardDone} 件</small></div><div class="q-grid">${slots}</div></section>`;
+}
 function homeView(g){
   const d=g.data;
-  return `<section class="panel village-panel"><div class="village-scene"></div><div class="village-hint">👆 點建築或空地來管理　🐶 點狗狗可以摸摸牠（增加親密度）</div></section>${plotPanel(g)}<section class="panel roster-panel"><div class="panel-heading"><div><span class="eyebrow">YOUR TEAM</span><h2>狗狗夥伴</h2></div><button class="soft-btn" data-nav="dogs">照顧與雇用 ↗</button></div><div class="roster-row">${d.ownedDogs.map(id=>{const dog=DOGS.find(x=>x.id===id);if(!dog)return '';const st=g.stat(id),m=moodInfo(st);return `<div class="roster-chip"><span class="r-emoji">${dog.emoji}</span><div><b>${dog.name}</b><small>${jobLabel(g,id)}</small></div><span class="r-mood" title="${m.label}">${m.emoji}</span></div>`;}).join('')}</div></section>`;
+  return `<section class="panel village-panel"><div class="village-scene"></div><div class="village-hint">👆 點建築或空地來管理　🐶 點狗狗可以摸摸牠（增加親密度）</div></section>${plotPanel(g)}${guestPanel(g)}${boardPanel(g)}<section class="panel roster-panel"><div class="panel-heading"><div><span class="eyebrow">YOUR TEAM</span><h2>狗狗夥伴</h2></div><button class="soft-btn" data-nav="dogs">照顧與雇用 ↗</button></div><div class="roster-row">${d.ownedDogs.map(id=>{const dog=DOGS.find(x=>x.id===id);if(!dog)return '';const st=g.stat(id),m=moodInfo(st);return `<div class="roster-chip"><span class="r-emoji">${dog.emoji}</span><div><b>${dog.name}</b><small>${jobLabel(g,id)}</small></div><span class="r-mood" title="${m.label}">${m.emoji}</span></div>`;}).join('')}</div></section>`;
 }
 
 // ───────── 狗狗（雇用 + 照顧）─────────
@@ -150,7 +189,7 @@ function dogsView(g){const d=g.data;return `${careView(g)}<section class="page-h
 
 // ───────── 商店 / 任務 ─────────
 function shopView(g){const d=g.data;return `<section class="page-heading"><div><span class="eyebrow">COZY VILLAGE DECOR</span><h1>村莊商店</h1><p>裝飾品會自動布置在村莊，提升「舒適度」＝全村產量加成（上限 30%）。</p></div><div class="collection-count">🌷 舒適度 +${g.comfortPct()}%</div></section><div class="shop-grid">${ITEMS.map(it=>{const owned=d.decor.includes(it.id);return `<article class="shop-card"><div class="shop-emoji">${it.emoji}</div><span class="shop-type">${it.type}</span><h3>${it.name}</h3><p>${it.desc}</p><div class="shop-bottom"><b>🪙 ${it.price}</b><button data-buy="${it.id}" ${owned?'disabled':''}>${owned?'已布置':'購買'}</button></div><small>產量 +${it.comfort}%</small></article>`;}).join('')}</div>`;}
-function tasksView(g){return `<section class="page-heading"><div><span class="eyebrow">A NEW DAY, A NEW ADVENTURE</span><h1>每日任務</h1><p>完成小小挑戰，讓狗狗小鎮每天都更熱鬧！</p></div><div class="collection-count">🎁 每日更新</div></section><div class="task-list">${g.tasks.map(t=>{const progress=Math.floor(g.data.taskProgress[t.id]||0),claimed=g.data.claimedTasks.includes(t.id),done=progress>=t.target;return `<article class="task-card"><div class="task-icon">${({earn:'🪙',upgrade:'🏗️',feed1:'🍖',pet5:'💕',adopt:'🐶',buy:'🛍️'})[t.id]||'🎾'}</div><div class="task-info"><h3>${t.title}</h3><p>${t.desc}</p><div class="task-progress"><span style="width:${Math.min(100,progress/t.target*100)}%"></span></div><small>${Math.min(progress,t.target)} / ${t.target}</small></div><div class="task-reward"><b>🪙 ${t.reward}</b><small>⭐ ${t.xp} EXP</small><button data-claim="${t.id}" ${!done||claimed?'disabled':''}>${claimed?'已領取':done?'領取獎勵':'進行中'}</button></div></article>`}).join('')}</div>`;}
+function tasksView(g){return `<section class="page-heading"><div><span class="eyebrow">A NEW DAY, A NEW ADVENTURE</span><h1>每日任務</h1><p>完成小小挑戰，讓狗狗小鎮每天都更熱鬧！</p></div><div class="collection-count">🎁 每日更新</div></section><div class="task-list">${g.tasks.map(t=>{const progress=Math.floor(g.data.taskProgress[t.id]||0),claimed=g.data.claimedTasks.includes(t.id),done=progress>=t.target;return `<article class="task-card"><div class="task-icon">${({earn:'🪙',upgrade:'🏗️',feed1:'🍖',pet5:'💕',adopt:'🐶',buy:'🛍️',serve:'🍲',board:'📋'})[t.id]||'🎾'}</div><div class="task-info"><h3>${t.title}</h3><p>${t.desc}</p><div class="task-progress"><span style="width:${Math.min(100,progress/t.target*100)}%"></span></div><small>${Math.min(progress,t.target)} / ${t.target}</small></div><div class="task-reward"><b>🪙 ${t.reward}</b><small>⭐ ${t.xp} EXP</small><button data-claim="${t.id}" ${!done||claimed?'disabled':''}>${claimed?'已領取':done?'領取獎勵':'進行中'}</button></div></article>`}).join('')}</div>`;}
 
 function bindGame(){const g=state.game;
   const on=(sel,fn)=>document.querySelectorAll(sel).forEach(b=>b.addEventListener('click',e=>fn(b,e)));
@@ -160,6 +199,8 @@ function bindGame(){const g=state.game;
   on('[data-claim]',b=>g.claimTask(b.dataset.claim));
   on('[data-care]',b=>{g.careDog=b.dataset.care;renderGame();});
   on('[data-feed]',b=>{const food=FOODS.find(f=>f.id===b.dataset.feed);if(food&&g.feed(b.dataset.dog,food.id))parkEngine?.feedDog(b.dataset.dog,food.emoji);});
+  on('[data-serve]',b=>g.serveGuest(b.dataset.serve));
+  on('[data-deliver]',b=>g.deliverQuest(Number(b.dataset.deliver)));
   on('[data-plot-close]',()=>{g.selectedPlot=null;renderGame();});
   on('[data-build]',b=>g.build(Number(b.dataset.plot),b.dataset.build));
   on('[data-upgrade]',b=>g.upgrade(Number(b.dataset.upgrade)));
