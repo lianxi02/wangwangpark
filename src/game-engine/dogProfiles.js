@@ -31,6 +31,9 @@ const PROFILES = {
   coco:  { coat: 0xb06a3e, accent: 0xd9a477, earColor: 0x8f5230, ear: 'floppy', tail: 'stick', marking: 'belly', scale: 1.0, bodyW: 48, bodyH: 15, leg: 7, head: 10.5, speed: 1.0 },
   nini:  { coat: 0xfffaf0, accent: 0xffffff, earColor: 0xf3e8d4, ear: 'pointy', earSize: 0.75, tail: 'curl', marking: 'none', ruff: true, chestFluff: true, scale: 1.12, bodyW: 33, bodyH: 21, leg: 12, head: 12.5, speed: 1.0 },
   yoyo:  { coat: 0x8f9eb2, accent: 0xffffff, earColor: 0x75849a, ear: 'pointy', tail: 'curl', marking: 'husky', iris: 0x4aa3e0, cheekFluff: true, scale: 1.15, bodyW: 36, bodyH: 20, leg: 15, head: 12.5, speed: 1.25 },
+  pudding: { coat: 0xf0c77a, accent: 0xfff0cf, earColor: 0xd9a24f, ear: 'floppy', tail: 'plume', marking: 'none', cheekFluff: true, chestFluff: true, scale: 0.9, bodyW: 28, bodyH: 19, leg: 10, head: 12, speed: 1.0 },
+  mochi: { coat: 0xfff6ea, accent: 0xffffff, earColor: 0xffe0d2, ear: 'pointy', earSize: 0.85, tail: 'curl', marking: 'none', brows: true, ruff: true, scale: 0.92, bodyW: 30, bodyH: 20, leg: 10, head: 12, speed: 0.95 },
+  sora: { coat: 0xa9c4e0, accent: 0xffffff, earColor: 0x8fb0d4, ear: 'semi', tail: 'pom', marking: 'belly', socks: true, scale: 0.85, bodyW: 26, bodyH: 18, leg: 11, head: 11, speed: 1.05 },
   daisy: { coat: 0xf3e6d3, accent: 0xffffff, earColor: 0xb4693e, ear: 'butterfly', tail: 'curl', marking: 'blaze', brows: true, scale: 0.85, bodyW: 26, bodyH: 18, leg: 11, head: 10.5, speed: 1.0 },
 };
 

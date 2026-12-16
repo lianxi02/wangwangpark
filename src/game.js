@@ -34,6 +34,13 @@ export const DOGS = [
 ];
 // DOGS 的 yoyo 在 3.3 以前叫 'yoyo'；保留相同 id 以相容舊存檔
 
+// 隱藏狗狗：不能用金幣買，達成條件後免費迎接
+DOGS.push(
+  { id:'pudding', name:'布丁', breed:'黃金獵犬寶寶', emoji:'🐕', color:'#f0c77a', price:0, rarity:'隱藏', hidden:true, unlock:{ kind:'served', n:30, text:'累計招待 30 位客人' }, bio:'軟綿綿的小太陽，聽說只有最受歡迎的小鎮才找得到牠。' },
+  { id:'mochi', name:'麻糬', breed:'白色柴犬', emoji:'🐶', color:'#fff3e6', price:0, rarity:'隱藏', hidden:true, unlock:{ kind:'rebirth', n:1, text:'完成一次「重新開張」' }, bio:'白白胖胖像一顆麻糬，重新開張的日子特別愛黏人。' },
+  { id:'sora', name:'小空', breed:'雲朵小型犬', emoji:'🐩', color:'#a9c4e0', price:0, rarity:'隱藏', hidden:true, unlock:{ kind:'allguests', n:10, text:'招待過全部 10 種客人' }, bio:'天空顏色的小狗，喜歡聽各種客人說故事。' },
+);
+
 /** 每隻狗擅長的工作（派到擅長的建築，效率 ×1.5） */
 export const DOG_SPECIALTY = {
   momo:'kitchen', pipi:'kitchen', toto:'kitchen',
@@ -41,6 +48,7 @@ export const DOG_SPECIALTY = {
   dodo:'lumber', lucky:'lumber',
   nini:'dock', yoyo:'dock',
   kiki:'mine', coco:'mine',
+  pudding:'kitchen', mochi:'apiary', sora:'dock',
 };
 
 export const RESOURCES = {
@@ -115,6 +123,22 @@ export const ITEMS = [
   { id:'lamp', name:'星星路燈', emoji:'💡', type:'裝飾', price:90, comfort:2, desc:'夜晚也能照亮小鎮。' },
 ];
 export const COMFORT_CAP = 30;
+
+/** 打扮：每隻狗一個帽子位 + 一個項圈位（工作時帽子會換成職業帽，項圈照常顯示） */
+export const COSMETICS = [
+  { id:'flower', slot:'hat',  name:'小花冠',     emoji:'🌸', price:300 },
+  { id:'ribbon', slot:'hat',  name:'大蝴蝶結',   emoji:'🎀', price:250 },
+  { id:'beret',  slot:'hat',  name:'畫家貝雷帽', emoji:'🎨', price:600 },
+  { id:'party',  slot:'hat',  name:'派對尖帽',   emoji:'🎉', price:900 },
+  { id:'bear',   slot:'hat',  name:'小熊耳帽',   emoji:'🧸', price:1500 },
+  { id:'wizard', slot:'hat',  name:'星星巫師帽', emoji:'🪄', price:4000 },
+  { id:'crown',  slot:'hat',  name:'閃亮小皇冠', emoji:'👑', price:12000, req:{ rebirths:1, text:'完成一次重新開張' } },
+  { id:'scarf',  slot:'neck', name:'暖暖紅圍巾', emoji:'🧣', price:300 },
+  { id:'bowtie', slot:'neck', name:'紳士領結',   emoji:'👔', price:500 },
+  { id:'bell',   slot:'neck', name:'金鈴鐺項圈', emoji:'🔔', price:800 },
+  { id:'heart',  slot:'neck', name:'愛心項鍊',   emoji:'💖', price:2000 },
+  { id:'cape',   slot:'neck', name:'星星披風',   emoji:'🦸', price:6000 },
+];
 
 export const FOODS = [
   { id:'kibble', name:'香香狗糧', emoji:'🥣', price:5, hunger:25, mood:2, affection:1 },
@@ -209,6 +233,7 @@ function defaultState(user) {
     guests: [], nextGuestAt: Date.now() + 30000, friends: {}, guestsServed: 0,
     board: [null, null, null], boardDone: 0,
     menu: [], stars: 0, rebirths: 0, runEarned: 0,
+    wardrobe: [], outfits: {},
   };
 }
 
@@ -256,6 +281,13 @@ export class ParkGame {
     d.menu = (Array.isArray(d.menu) ? d.menu : []).filter((id, i) => RECIPES[i]?.id === id);
     d.stars = Math.max(0, Math.floor(Number(d.stars) || 0)); d.rebirths = Math.max(0, Math.floor(Number(d.rebirths) || 0));
     d.runEarned = Number.isFinite(d.runEarned) ? d.runEarned : (d.totalEarned || 0);
+    d.wardrobe = Array.from(new Set((Array.isArray(d.wardrobe) ? d.wardrobe : []).filter(id => COSMETICS.some(c => c.id === id))));
+    if (!d.outfits || typeof d.outfits !== 'object') d.outfits = {};
+    Object.keys(d.outfits).forEach(dog => {
+      const o = d.outfits[dog] || {}, clean = {};
+      ['hat', 'neck'].forEach(sl => { const c = COSMETICS.find(x => x.id === o[sl]); if (c && c.slot === sl && d.wardrobe.includes(c.id)) clean[sl] = c.id; });
+      if (d.ownedDogs.includes(dog) && Object.keys(clean).length) d.outfits[dog] = clean; else delete d.outfits[dog];
+    });
     d.guestsServed = Number(d.guestsServed) || 0; d.boardDone = Number(d.boardDone) || 0;
     if (!Number.isFinite(d.nextGuestAt)) d.nextGuestAt = Date.now() + 30000;
     d.board = Array.from({ length: BOARD_SLOTS }, (_, i) => {
@@ -815,9 +847,51 @@ export class ParkGame {
   }
 
   // ───────────────────────── 雇用 / 商店 ─────────────────────────
+  /** 隱藏狗狗的解鎖狀態：{ ok, have, need, text } */
+  dogUnlock(dog) {
+    const d = this.data, u = dog.unlock;
+    if (!u) return { ok: true, have: 1, need: 1, text: '' };
+    const have = u.kind === 'served' ? d.guestsServed : u.kind === 'rebirth' ? d.rebirths : GUEST_KINDS.filter(k => (d.friends[k.id] || 0) > 0).length;
+    return { ok: have >= u.n, have: Math.min(have, u.n), need: u.n, text: u.text };
+  }
+
+  // ───────────────────────── 打扮 ─────────────────────────
+  cosmeticReq(c) { return !c.req || this.data.rebirths >= c.req.rebirths; }
+  buyCosmetic(id) {
+    const c = COSMETICS.find(x => x.id === id), d = this.data;
+    if (!c || d.wardrobe.includes(id)) return false;
+    if (!this.cosmeticReq(c)) return this.setNotice(`「${c.name}」需要：${c.req.text}。`);
+    if (d.coins < c.price) return this.setNotice('金幣不夠喔！');
+    d.coins -= c.price; d.wardrobe.push(id);
+    this.notice = `${c.emoji}「${c.name}」買好了！到衣櫃幫狗狗穿上吧。`;
+    this.addXp(6);
+    this.persist();
+    return true;
+  }
+  /** 穿上 / 脫下（itemId 為 null＝脫下該欄位） */
+  equip(dogId, slot, itemId) {
+    const d = this.data;
+    if (!d.ownedDogs.includes(dogId)) return false;
+    if (itemId) {
+      const c = COSMETICS.find(x => x.id === itemId);
+      if (!c || c.slot !== slot || !d.wardrobe.includes(itemId)) return false;
+      // 同一件只能穿在一隻狗身上：其他狗自動脫掉
+      Object.keys(d.outfits).forEach(k => { if (d.outfits[k][slot] === itemId) { delete d.outfits[k][slot]; if (!Object.keys(d.outfits[k]).length) delete d.outfits[k]; } });
+      d.outfits[dogId] = { ...(d.outfits[dogId] || {}), [slot]: itemId };
+    } else if (d.outfits[dogId]) {
+      delete d.outfits[dogId][slot];
+      if (!Object.keys(d.outfits[dogId]).length) delete d.outfits[dogId];
+    }
+    this.persist();
+    return true;
+  }
+  outfitOf(dogId) { return this.data.outfits[dogId] || {}; }
+  wearer(itemId) { return Object.keys(this.data.outfits).find(k => Object.values(this.data.outfits[k]).includes(itemId)) || null; }
+
   adopt(id) {
     const dog = DOGS.find(d => d.id === id);
     if (!dog || this.data.ownedDogs.includes(id)) return;
+    if (dog.hidden && !this.dogUnlock(dog).ok) return this.setNotice(`這是隱藏狗狗，條件：${dog.unlock.text}。`);
     if (this.data.level < (dog.price >= 450 ? 4 : dog.price >= 260 ? 2 : 1)) return this.setNotice('再提升一點等級，就能解鎖這隻狗狗囉！');
     if (this.data.coins < dog.price) return this.setNotice('金幣不夠喔！讓狗狗們多工作一會兒吧。');
     this.data.coins -= dog.price;

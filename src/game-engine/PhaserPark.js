@@ -91,6 +91,13 @@ export function createParkEngine({ onDogTap, onPlotTap } = {}) {
     },
     sync(state) { bridge.pending = state; bridge.scene?.applyState?.(state); },
     popups(list) { bridge.scene?.popups?.(list); },
+    /** 拍照：回傳目前村莊畫面（HTMLImageElement），失敗回傳 null */
+    snapshot(cb) {
+      try {
+        if (!game?.renderer?.snapshot) return cb(null);
+        game.renderer.snapshot(img => cb(img instanceof HTMLImageElement || img instanceof HTMLCanvasElement ? img : null));
+      } catch { cb(null); }
+    },
     feedDog(dogId, emoji) { return bridge.scene?.feedDog?.(dogId, emoji) ?? false; },
     destroy() {
       observer?.disconnect(); cancelAnimationFrame(rafId);

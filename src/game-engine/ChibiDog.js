@@ -33,6 +33,79 @@ const QUIRKS = {
   coco: ['sniff', 'wiggle'], nini: ['wiggle', 'shake'], yoyo: ['howl', 'tilt'], daisy: ['wiggle', 'tilt'],
 };
 const QUIRK_DUR = { tilt: 1.6, sniff: 1.6, shake: 0.9, wiggle: 1.4, howl: 2.2, yawn: 1.8 };
+// ───────────────────────── 打扮繪製 ─────────────────────────
+// 帽子座標原點＝頭頂中央（y 為負往上）；項圈畫在頭下緣（頭座標 y≈13~16）。
+function drawHat(g, id) {
+  switch (id) {
+    case 'flower': {
+      const cols = [0xff9fb5, 0xffffff, 0xffd36b, 0xc6a8ff, 0xff9fb5, 0xffffff, 0xffd36b];
+      g.fillStyle(0x7fbf7a, 1); g.fillEllipse(0, 0.5, 28, 5);
+      cols.forEach((cl, i) => { const x = -12 + i * 4, y = -1.5 - 2.6 * (1 - (x / 14) ** 2); g.fillStyle(cl, 1); g.fillCircle(x, y, 3.1); g.fillStyle(0xfff3b0, 1); g.fillCircle(x, y, 1.1); });
+      break;
+    }
+    case 'ribbon':
+      g.fillStyle(0xff8fb0, 1); g.fillTriangle(8, -3, 17, -9, 17, 3); g.fillTriangle(8, -3, -1, -9, -1, 3); g.fillCircle(8, -3, 3);
+      g.fillStyle(0xffffff, 0.8); g.fillCircle(13, -3, 1.1); g.fillCircle(3, -3, 1.1);
+      break;
+    case 'beret':
+      g.fillStyle(0x7a5fc4, 1); g.fillEllipse(-1, -3, 28, 11); g.fillStyle(0x9a82dd, 1); g.fillEllipse(-4, -5, 14, 5); g.fillStyle(0x4a3a8a, 1); g.fillCircle(-1, -9, 1.8);
+      break;
+    case 'party':
+      g.fillStyle(0xff8fb0, 1); g.fillTriangle(-8, 0, 8, 0, 0, -22);
+      g.fillStyle(0xffd36b, 1); g.fillTriangle(-5.2, -7, 5.2, -7, 3.6, -11); g.fillTriangle(-6.8, -3, 6.8, -3, 5.4, -6);
+      g.fillStyle(0x8fd3f6, 1); g.fillCircle(0, -23, 3);
+      break;
+    case 'bear':
+      g.fillStyle(0xb8825a, 1); g.fillEllipse(0, -2, 26, 12); g.fillCircle(-10, -8, 5.4); g.fillCircle(10, -8, 5.4);
+      g.fillStyle(0xe8b890, 1); g.fillCircle(-10, -8, 2.8); g.fillCircle(10, -8, 2.8); g.fillStyle(0xd4a07a, 1); g.fillEllipse(-3, -4, 10, 4);
+      break;
+    case 'wizard':
+      g.fillStyle(0x4a58b8, 1); g.fillEllipse(0, 0, 32, 7); g.fillTriangle(-10, -1, 10, -1, 4, -26); g.fillTriangle(2, -22, 10, -20, 4, -26);
+      g.fillStyle(0x6b7ae0, 1); g.fillTriangle(-10, -1, -2, -1, 0, -17);
+      g.fillStyle(0xffe27a, 1); g.fillCircle(-2, -9, 1.7); g.fillCircle(3, -15, 1.3); g.fillCircle(5, -6, 1.3); g.fillRect(-9, -3.5, 18, 2);
+      break;
+    case 'crown':
+      g.fillStyle(0xf5c542, 1); g.fillRoundedRect(-9, -5, 18, 6, 2); g.fillTriangle(-9, -5, -5.5, -5, -9, -13); g.fillTriangle(-3, -5, 3, -5, 0, -14); g.fillTriangle(5.5, -5, 9, -5, 9, -13);
+      g.fillStyle(0xe5524f, 1); g.fillCircle(0, -2, 1.6); g.fillStyle(0x6bc5f0, 1); g.fillCircle(-5.5, -2, 1.2); g.fillCircle(5.5, -2, 1.2);
+      g.fillStyle(0xffffff, 0.5); g.fillRect(-8, -4.4, 16, 1.2);
+      break;
+    default: break;
+  }
+}
+function drawNeck(g, id) {
+  const cx = 2, y = 14.5;
+  switch (id) {
+    case 'scarf':
+      g.fillStyle(0xe0605a, 1); g.fillEllipse(cx, y, 31, 6.4); g.fillRoundedRect(cx + 7, y - 1, 7, 12, 3);
+      g.fillStyle(0xffffff, 0.75); g.fillRect(cx + 7, y + 4, 7, 1.8); g.fillStyle(0xc44a44, 1); g.fillRect(cx - 9, y - 2.4, 2, 5);
+      break;
+    case 'bowtie':
+      g.fillStyle(0x6b7ae0, 1); g.fillTriangle(cx - 1, y + 1.5, cx - 9, y - 3, cx - 9, y + 6); g.fillTriangle(cx + 1, y + 1.5, cx + 9, y - 3, cx + 9, y + 6);
+      g.fillStyle(0x4a58b8, 1); g.fillCircle(cx, y + 1.5, 2.4);
+      break;
+    case 'bell':
+      g.fillStyle(0xe0605a, 1); g.fillEllipse(cx, y, 28, 4.2);
+      g.fillStyle(0xf5c542, 1); g.fillCircle(cx, y + 3.6, 3.4); g.fillStyle(0xd9a21e, 1); g.fillRect(cx - 3, y + 3.2, 6, 0.9); g.fillCircle(cx, y + 5.4, 0.9);
+      g.fillStyle(0xffffff, 0.6); g.fillCircle(cx - 1, y + 2.6, 0.9);
+      break;
+    case 'heart':
+      g.fillStyle(0xffc2d4, 1); g.fillEllipse(cx, y, 28, 3.4);
+      g.fillStyle(0xff6f9a, 1); g.fillCircle(cx - 2.2, y + 3, 2.6); g.fillCircle(cx + 2.2, y + 3, 2.6); g.fillTriangle(cx - 4.6, y + 4, cx + 4.6, y + 4, cx, y + 9);
+      g.fillStyle(0xffffff, 0.6); g.fillCircle(cx - 2.8, y + 2.4, 0.9);
+      break;
+    case 'cape':
+      g.fillStyle(0x6fa6e8, 1); g.fillEllipse(cx, y, 30, 5);
+      g.fillStyle(0xf5c542, 1); g.fillCircle(cx, y + 1.5, 2.6);
+      break;
+    default: break;
+  }
+}
+function drawCape(g) {
+  g.fillStyle(0x6fa6e8, 1); g.fillTriangle(-4, -14, -30, 8, 6, 8);
+  g.fillStyle(0x4f86c8, 0.6); g.fillTriangle(-4, -14, -30, 8, -14, 8);
+  g.fillStyle(0xffe27a, 1); g.fillCircle(-17, -2, 1.6); g.fillCircle(-9, 2, 1.2); g.fillCircle(-22, 4, 1.2);
+}
+
 const TOOL_BASE = { kitchen: 0.15, garden: 0.1, lumber: -0.3, dock: 0.25, mine: -0.3, orchard: 0.2, apiary: 0.2 };
 
 /**
@@ -223,6 +296,27 @@ export class ChibiDog {
     }
     this.hatHost = s.add.container(2, -13);
     c.add(this.hatHost);
+    this.cosHat = s.add.container(2, -13);   // 打扮：帽子（職業帽出現時會隱藏）
+    this.cosNeck = s.add.graphics();         // 打扮：項圈 / 圍巾 / 領結（畫在下巴）
+    c.add([this.cosNeck, this.cosHat]);
+    this.cosBack = null;                     // 打扮：披風（畫在身體後面）
+    this.outfitKey = '';
+  }
+
+  /** 穿搭：{ hat, neck }；沒變就不重畫 */
+  setOutfit(o = {}) {
+    const key = `${o.hat || ''}|${o.neck || ''}`;
+    if (key === this.outfitKey) return;
+    this.outfitKey = key;
+    this.cosHat.removeAll(true); this.cosNeck.clear();
+    this.cosBack?.destroy(); this.cosBack = null;
+    if (o.hat) { const g = this.scene.add.graphics(); drawHat(g, o.hat); this.cosHat.add(g); }
+    if (o.neck) {
+      drawNeck(this.cosNeck, o.neck);
+      if (o.neck === 'cape') { const g = this.scene.add.graphics(); drawCape(g); this.torso.addAt(g, 0); this.cosBack = g; }
+    }
+    this.wearsHat = !!o.hat;
+    this.hatG?.setVisible(!this.wearsHat);   // 穿了帽子就不戴職業帽（工具照常拿）
   }
 
   makeEar(far) {
@@ -306,6 +400,7 @@ export class ChibiDog {
     }
     this.hatHost.add(h); this.toolPivot.add(t);
     this.hatG = h; this.toolG = t;
+    h.setVisible(!this.wearsHat);
   }
 
   // ───────────────────────── 外部操作 ─────────────────────────

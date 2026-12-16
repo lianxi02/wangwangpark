@@ -261,6 +261,7 @@ export function makeVillageScene(bridge) {
         a.setAssign(assign.get(info.id) || null);
         if (assign.get(info.id) && a.state === 'idle' && Math.hypot(a.x - a.assign.x, a.y - a.assign.y) < 3) a.setState('work', 1e9);
         a.setCare(state.stats?.[info.id]);
+        a.setOutfit(info.outfit || {});
       });
     }
 

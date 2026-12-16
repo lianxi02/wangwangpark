@@ -134,3 +134,24 @@
 .prestige-cols ul{margin:6px 0 0;padding-left:17px;line-height:1.8}
 .res-pill{padding:6px 9px}
 @media(max-width:560px){.prestige-cols{grid-template-columns:1fr}}
+
+/* ───── 4.4 衣櫃 / 隱藏狗狗 / 拍照 ───── */
+.cos-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cos-card{display:grid;gap:5px;justify-items:center;text-align:center;padding:13px 9px;border:1px solid #f0e5dc;border-radius:16px;background:#fffaf5}
+.cos-card.on{border-color:#f0b08a;background:#fff3e8;box-shadow:0 4px 12px #d98f6c26}
+.cos-emoji{font-size:34px}.cos-card b{font-size:12px;color:#6d5344}.cos-card small{font-size:10px;color:#a8846b;min-height:14px}
+.cos-card button{width:100%;border:0;border-radius:10px;padding:8px;background:#d98f6c;color:#fff;font-size:11px;font-weight:900;cursor:pointer}
+.cos-card button.ghost{background:#e9dfd6;color:#9c8571}
+.cos-card button:disabled{background:#eee6df;color:#b8a99d;cursor:not-allowed}
+.hidden-dog{background:repeating-linear-gradient(135deg,#faf6f1,#faf6f1 10px,#f6efe7 10px,#f6efe7 20px)}
+.rarity.隱藏{background:linear-gradient(135deg,#ffe58a,#ffb8d0,#b8d8ff);color:#7a5a30}
+.photo-btn{margin-left:12px;border:0;border-radius:14px;padding:6px 12px;background:#fff0f3;color:#b36a7c;font-size:11px;font-weight:900;cursor:pointer}
+.photo-modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#4a35286e}
+.photo-card{width:min(560px,100%);max-height:100%;overflow:auto;padding:14px;border-radius:20px;background:#fffaf5;box-shadow:0 20px 50px #0003}
+.photo-card img{display:block;width:100%;border-radius:12px;background:#eee}
+.photo-frames{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
+.photo-frames button{border:1px solid #edd8c9;background:#fff;color:#947b68;border-radius:20px;padding:7px 13px;font-size:11px;font-weight:850;cursor:pointer}
+.photo-frames button.on{background:#d98f6c;border-color:#d98f6c;color:#fff}
+.photo-actions{display:flex;justify-content:center;gap:10px;align-items:center}
+.photo-actions a{text-decoration:none;cursor:pointer}
+@media(max-width:700px){.cos-grid{grid-template-columns:repeat(2,1fr)}}
