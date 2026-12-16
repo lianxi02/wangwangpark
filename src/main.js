@@ -1,7 +1,7 @@
 import './style.css';
 import './game.css';
 import { auth } from './auth.js';
-import { ParkGame, DOGS, ITEMS, FOODS, BUILDINGS, BUILDING_ORDER, RESOURCES, DOG_SPECIALTY, SLOTS_BY_LEVEL, MAX_BUILDING_LEVEL, upgradeCost, buildingRate, affectionInfo, moodInfo, jobXpNeed, GUEST_KINDS, GUEST_MAX, GUEST_STAY_MIN, FRIEND_CAP, friendLevel, friendNext, BOARD_SLOTS } from './game.js';
+import { ParkGame, DOGS, ITEMS, FOODS, BUILDINGS, BUILDING_ORDER, RESOURCES, DOG_SPECIALTY, SLOTS_BY_LEVEL, MAX_BUILDING_LEVEL, upgradeCost, buildingRate, affectionInfo, moodInfo, jobXpNeed, GUEST_KINDS, GUEST_MAX, GUEST_STAY_MIN, FRIEND_CAP, friendLevel, friendNext, BOARD_SLOTS, RECIPES, PLOT_COUNT, STAR_PCT, STAR_DIVISOR } from './game.js';
 import { createParkEngine } from './game-engine/PhaserPark.js';
 import './game-engine/phaser-park.css';
 
@@ -28,7 +28,7 @@ function syncEngine() {
 const fmt = n => Math.floor(n).toLocaleString();
 
 // ───────── 放置收益主迴圈：每秒結算一次，只更新資源列，不重繪畫面 ─────────
-const popAcc = Array.from({ length: 6 }, () => ({ coins: 0, amount: 0 }));
+const popAcc = Array.from({ length: PLOT_COUNT }, () => ({ coins: 0, amount: 0 }));
 let tickCount = 0;
 function updateHud() {
   const g = state.game; if (!g) return;
@@ -115,9 +115,9 @@ async function handleReset(event){event.preventDefault();if(!authReady())return;
 function shell(content) {
   const g=state.game,d=g.data;
   const resPills=Object.entries(RESOURCES).map(([k,r])=>`<span class="res-pill" title="${r.name}">${r.emoji} <b id="hud-${k}">${fmt(d.res[k])}</b></span>`).join('');
-  return `<main class="game-shell"><header class="game-top"><a class="game-logo" href="#" data-nav="home"><span>🐾</span><span><b>汪汪樂園</b><small>狗狗小鎮・放置經營</small></span></a><div class="player-stats"><span class="stat-pill">⭐ Lv.${d.level}</span><button class="avatar-pill" id="profile-btn">${esc(d.nickname)} ▾</button></div></header><div class="res-bar"><span class="res-pill coin" title="金幣">🪙 <b id="hud-coins">${fmt(d.coins)}</b></span>${resPills}<span class="income-pill" title="預估每秒金幣收入（含裝飾舒適度加成）">⚡ +<b id="hud-income">${g.incomePerSec().toFixed(1)}</b>/秒</span><span class="income-pill soft" title="裝飾舒適度與客人友好度帶來的全村產量加成">🌷 +<b id="hud-comfort">${g.bonusPct()}</b>%</span></div><div class="level-strip"><div class="level-copy"><b>Lv.${d.level} 村長</b><span>${d.xp} / ${d.level*100} EXP</span></div><div class="xp-track"><i style="width:${Math.min(100,d.xp/(d.level*100)*100)}%"></i></div></div><nav class="game-nav">${[['home','🏡','村莊'],['dogs','🐶','狗狗'],['shop','🛍️','商店'],['tasks','📋','每日任務']].map(([id,ico,label])=>`<button data-nav="${id}" class="nav-btn ${g.view===id?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</nav>${g.notice?`<div class="game-notice">${esc(g.notice)}</div>`:''}${content}<footer class="game-footer">🐾 讓每一隻狗狗都有喜歡的工作 <button id="save-now">☁️ 立即儲存</button><button id="logout">登出</button></footer></main>`;
+  return `<main class="game-shell"><header class="game-top"><a class="game-logo" href="#" data-nav="home"><span>🐾</span><span><b>汪汪樂園</b><small>狗狗小鎮・放置經營</small></span></a><div class="player-stats"><span class="stat-pill">⭐ Lv.${d.level}</span><button class="avatar-pill" id="profile-btn">${esc(d.nickname)} ▾</button></div></header><div class="res-bar"><span class="res-pill coin" title="金幣">🪙 <b id="hud-coins">${fmt(d.coins)}</b></span>${resPills}<span class="income-pill" title="預估每秒金幣收入（含裝飾舒適度加成）">⚡ +<b id="hud-income">${g.incomePerSec().toFixed(1)}</b>/秒</span><span class="income-pill soft" title="裝飾舒適度與客人友好度帶來的全村產量加成">🌷 +<b id="hud-comfort">${g.bonusPct()}</b>%</span></div><div class="level-strip"><div class="level-copy"><b>Lv.${d.level} 村長</b><span>${d.xp} / ${d.level*100} EXP</span></div><div class="xp-track"><i style="width:${Math.min(100,d.xp/(d.level*100)*100)}%"></i></div></div><nav class="game-nav">${[['home','🏡','村莊'],['dogs','🐶','狗狗'],['shop','🛍️','商店'],['research','🍳','研發'],['tasks','📋','每日任務']].map(([id,ico,label])=>`<button data-nav="${id}" class="nav-btn ${g.view===id?'active':''}"><span>${ico}</span>${label}</button>`).join('')}</nav>${g.notice?`<div class="game-notice">${esc(g.notice)}</div>`:''}${content}<footer class="game-footer">🐾 讓每一隻狗狗都有喜歡的工作 <button id="save-now">☁️ 立即儲存</button><button id="logout">登出</button></footer></main>`;
 }
-function renderGame(){ if(!state.game)return; const g=state.game; let content=''; if(g.view==='dogs')content=dogsView(g);else if(g.view==='shop')content=shopView(g);else if(g.view==='tasks')content=tasksView(g);else content=homeView(g); parkEngine?.detach(); app.innerHTML=shell(content); bindGame(); }
+function renderGame(){ if(!state.game)return; const g=state.game; let content=''; if(g.view==='dogs')content=dogsView(g);else if(g.view==='shop')content=shopView(g);else if(g.view==='tasks')content=tasksView(g);else if(g.view==='research')content=researchView(g);else content=homeView(g); parkEngine?.detach(); app.innerHTML=shell(content); bindGame(); }
 
 // ───────── 村莊 ─────────
 const costChips=(g,cost)=>{const d=g.data;const part=(ok,t)=>`<span class="cost ${ok?'':'lack'}">${t}</span>`;const out=[];if(cost.coins)out.push(part(d.coins>=cost.coins,`🪙${fmt(cost.coins)}`));Object.keys(RESOURCES).forEach(k=>{if(cost[k])out.push(part(d.res[k]>=cost[k],`${RESOURCES[k].emoji}${cost[k]}`));});return out.join('')||'<span class="cost">免費</span>';};
@@ -129,7 +129,7 @@ function plotPanel(g){
     if(g.kitchenStarved())tips.push('❗ 廚房的食材不夠了：多蓋蔬菜園、釣魚碼頭，或把狗狗派去補足。');
     d.plots.forEach((p,k)=>{if(p&&!p.workers.length)tips.push(`💤 「${BUILDINGS[p.type].name}」還沒有狗狗駐守，點它來派一位吧。`);});
     if(d.plots.slice(0,d.plotsUnlocked).some(p=>!p))tips.push('🌱 還有空地可以蓋新建築！');
-    return `<section class="panel plot-panel"><div class="panel-heading"><div><span class="eyebrow">HOW IT WORKS</span><h2>村莊經營小撇步</h2></div></div><ul class="tip-list"><li>狗狗派駐到建築後會<b>自己工作、自己賺錢</b>，離線最多 8 小時也會累積收益。</li><li>🥕蔬菜園、🎣釣魚碼頭產出食材，🍲廚房把食材煮成湯賣出變成金幣。</li><li>🪓伐木場的木材、⛏️礦坑的石頭，用來升級與蓋新建築。</li><li>派狗狗去牠<b>擅長的工作</b>效率 ×1.5；吃飽、心情好的狗狗做得更快。</li>${tips.map(t=>`<li class="tip-warn">${t}</li>`).join('')}</ul><p class="care-tip">點一下村莊裡的建築或空地開始管理。</p></section>`;
+    return `<section class="panel plot-panel"><div class="panel-heading"><div><span class="eyebrow">HOW IT WORKS</span><h2>村莊經營小撇步</h2></div></div><ul class="tip-list"><li>狗狗派駐到建築後會<b>自己工作、自己賺錢</b>，離線最多 8 小時也會累積收益。</li><li>🥕蔬菜園、🍎果園、🎣釣魚碼頭、🐝養蜂場產出食材，🍲廚房優先用最值錢的煮成湯賣出變成金幣。</li><li>🪓伐木場的木材、⛏️礦坑的石頭，用來升級與蓋新建築。</li><li>派狗狗去牠<b>擅長的工作</b>效率 ×1.5；吃飽、心情好的狗狗做得更快。</li>${tips.map(t=>`<li class="tip-warn">${t}</li>`).join('')}</ul><p class="care-tip">點一下村莊裡的建築或空地開始管理。</p></section>`;
   }
   const head=(t,s)=>`<div class="panel-heading"><div><span class="eyebrow">${s}</span><h2>${t}</h2></div><button class="soft-btn" data-plot-close>關閉 ✕</button></div>`;
   if(i>=d.plotsUnlocked){
@@ -189,6 +189,21 @@ function dogsView(g){const d=g.data;return `${careView(g)}<section class="page-h
 
 // ───────── 商店 / 任務 ─────────
 function shopView(g){const d=g.data;return `<section class="page-heading"><div><span class="eyebrow">COZY VILLAGE DECOR</span><h1>村莊商店</h1><p>裝飾品會自動布置在村莊，提升「舒適度」＝全村產量加成（上限 30%）。</p></div><div class="collection-count">🌷 舒適度 +${g.comfortPct()}%</div></section><div class="shop-grid">${ITEMS.map(it=>{const owned=d.decor.includes(it.id);return `<article class="shop-card"><div class="shop-emoji">${it.emoji}</div><span class="shop-type">${it.type}</span><h3>${it.name}</h3><p>${it.desc}</p><div class="shop-bottom"><b>🪙 ${it.price}</b><button data-buy="${it.id}" ${owned?'disabled':''}>${owned?'已布置':'購買'}</button></div><small>產量 +${it.comfort}%</small></article>`;}).join('')}</div>`;}
+function researchView(g){
+  const d=g.data, next=g.nextRecipe(), gain=g.prestigeGain();
+  const rows=RECIPES.map(r=>{
+    const done=d.menu.includes(r.id), isNext=next&&next.id===r.id;
+    return `<article class="recipe-card ${done?'done':isNext?'next':'locked'}"><div class="recipe-emoji">${done||isNext?r.emoji:'❔'}</div><div class="recipe-body"><b>${done||isNext?r.name:'神祕新菜色'}</b><small>湯的售價 +${r.pct}%</small>${isNext?`<div class="cost-row left">${costChips(g,r.cost)}</div>`:''}</div><div class="recipe-act">${done?'<span class="owned-tag">✓ 已研發</span>':isNext?`<button data-research ${g.canAfford(r.cost)?'':'disabled'}>研發</button>`:'<small class="hint">先研發前一道</small>'}</div></article>`;
+  }).join('');
+  const kept=['狗狗與親密度、工作等級','裝飾品','客人熟客等級','村長等級'];
+  return `<section class="page-heading"><div><span class="eyebrow">KITCHEN LAB</span><h1>研發與傳承</h1><p>花錢研發新菜色，讓每碗湯賣得更貴；賺夠了，還可以重新開張換取永久加成。</p></div><div class="collection-count">🍲 湯價 ×${g.soupMult().toFixed(2)}</div></section>
+  <section class="panel"><div class="panel-heading"><div><span class="eyebrow">NEW RECIPES</span><h2>🍳 菜單研發</h2></div></div><div class="recipe-list">${rows}</div></section>
+  <section class="panel prestige-panel"><div class="panel-heading"><div><span class="eyebrow">GRAND REOPENING</span><h2>⭐ 重新開張</h2></div><span class="income-pill soft">目前星星 ${d.stars} 顆・全村 +${g.starPct()}%</span></div>
+  <p class="plot-desc">把小鎮收掉重新來過，用這一輪賺到的金幣換<b>星星</b>：每顆星永久讓全村產量 +${STAR_PCT}%，之後每一輪都會更快。星星數 = √(這一輪累積金幣 ÷ ${STAR_DIVISOR.toLocaleString()})。</p>
+  <div class="plot-stats"><span>🪙 這一輪累積 ${fmt(d.runEarned)}</span><span>⭐ 現在重開可得 ${gain} 顆</span><span>🔁 已重開 ${d.rebirths} 次</span></div>
+  <div class="prestige-cols"><div><b>會保留</b><ul>${kept.map(k=>`<li>${k}</li>`).join('')}</ul></div><div><b>會重置</b><ul><li>金幣與所有資源（重開後送 ${300+200*(d.stars+gain)} 金幣）</li><li>所有建築與土地、菜單研發</li><li>目前的客人與委託</li></ul></div></div>
+  <div class="plot-actions"><button class="big-btn" data-rebirth ${gain>=1?'':'disabled'}>⭐ 重新開張（+${gain} 顆星）</button>${gain<1?`<small class="hint">這一輪還要再賺 ${fmt(STAR_DIVISOR-d.runEarned)} 金幣才有第一顆星</small>`:`<small class="hint">賺得越多、星星越多（不是越早重開越好）</small>`}</div></section>`;
+}
 function tasksView(g){return `<section class="page-heading"><div><span class="eyebrow">A NEW DAY, A NEW ADVENTURE</span><h1>每日任務</h1><p>完成小小挑戰，讓狗狗小鎮每天都更熱鬧！</p></div><div class="collection-count">🎁 每日更新</div></section><div class="task-list">${g.tasks.map(t=>{const progress=Math.floor(g.data.taskProgress[t.id]||0),claimed=g.data.claimedTasks.includes(t.id),done=progress>=t.target;return `<article class="task-card"><div class="task-icon">${({earn:'🪙',upgrade:'🏗️',feed1:'🍖',pet5:'💕',adopt:'🐶',buy:'🛍️',serve:'🍲',board:'📋'})[t.id]||'🎾'}</div><div class="task-info"><h3>${t.title}</h3><p>${t.desc}</p><div class="task-progress"><span style="width:${Math.min(100,progress/t.target*100)}%"></span></div><small>${Math.min(progress,t.target)} / ${t.target}</small></div><div class="task-reward"><b>🪙 ${t.reward}</b><small>⭐ ${t.xp} EXP</small><button data-claim="${t.id}" ${!done||claimed?'disabled':''}>${claimed?'已領取':done?'領取獎勵':'進行中'}</button></div></article>`}).join('')}</div>`;}
 
 function bindGame(){const g=state.game;
@@ -201,6 +216,8 @@ function bindGame(){const g=state.game;
   on('[data-feed]',b=>{const food=FOODS.find(f=>f.id===b.dataset.feed);if(food&&g.feed(b.dataset.dog,food.id))parkEngine?.feedDog(b.dataset.dog,food.emoji);});
   on('[data-serve]',b=>g.serveGuest(b.dataset.serve));
   on('[data-deliver]',b=>g.deliverQuest(Number(b.dataset.deliver)));
+  on('[data-research]',()=>g.research());
+  on('[data-rebirth]',()=>{if(confirm(`確定要重新開張嗎？\n會獲得 ${g.prestigeGain()} 顆星星，但金幣、建築、土地與菜單研發都會重置（狗狗、裝飾、熟客保留）。`))g.rebirth();});
   on('[data-plot-close]',()=>{g.selectedPlot=null;renderGame();});
   on('[data-build]',b=>g.build(Number(b.dataset.plot),b.dataset.build));
   on('[data-upgrade]',b=>g.upgrade(Number(b.dataset.upgrade)));

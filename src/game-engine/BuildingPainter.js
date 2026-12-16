@@ -153,7 +153,87 @@ function mine(g, tier) {
   }
 }
 
-const PAINTERS = { kitchen, garden, lumber, dock, mine };
+// ───────── 果園：蘋果樹 → 果樹林 + 水果攤 → 花開滿枝的大果園 ─────────
+function orchard(g, tier) {
+  const apple = (x, y, r = 3.6) => { circ(g, x, y, r, 0xe5524f); circ(g, x - r * 0.3, y - r * 0.35, r * 0.35, 0xffffff, 0.55); tri(g, x - 0.8, y - r, x + 0.8, y - r, x + 3, y - r - 3, C.leafD); };
+  const aTree = (x, y, s, n, blossom = false) => {
+    ell(g, x, y + 1, 34 * s, 9 * s, 0x000000, 0.08);
+    rr(g, x - 3.6 * s, y - 20 * s, 7.2 * s, 20 * s, 3, C.woodD);
+    circ(g, x, y - 32 * s, 17 * s, C.leafD); circ(g, x - 11 * s, y - 27 * s, 12 * s, C.leaf); circ(g, x + 11 * s, y - 27 * s, 12 * s, C.leaf); circ(g, x, y - 38 * s, 13 * s, 0x95d38a);
+    circ(g, x - 5 * s, y - 42 * s, 4.5 * s, 0xb5e6a8);
+    const spots = [[-10, -30], [8, -36], [-2, -24], [12, -26], [-8, -40], [4, -44]];
+    for (let i = 0; i < n; i++) { const p = spots[i % spots.length]; if (blossom && i % 2) circ(g, x + p[0] * s, y + p[1] * s, 3 * s, 0xffc2d4); else apple(x + p[0] * s, y + p[1] * s, 3.6 * s); }
+  };
+  const crate = (x, y, w = 22) => { planks(g, x, y - 12, w, 12, C.woodL); for (let i = 0; i < 3; i++) apple(x + 5 + i * ((w - 10) / 2), y - 14, 3.8); };
+  ell(g, 0, 2, 150, 20, 0x000000, 0.06);
+  if (tier === 1) {
+    aTree(-30, -2, 0.95, 4); aTree(30, -4, 0.8, 3);
+    crate(-6, 6, 22); return;
+  }
+  if (tier === 2) {
+    aTree(-56, -4, 0.85, 4); aTree(-14, 0, 1, 5); aTree(30, -6, 0.85, 4);
+    // 水果攤
+    planks(g, 44, -30, 34, 30, C.wood); rr(g, 40, -34, 42, 5, 2, C.woodL);
+    for (let i = 0; i < 4; i++) tri(g, 41 + i * 10.5, -34, 51.5 + i * 10.5, -34, 46 + i * 10.5, -22, i % 2 ? 0xffffff : 0xe5524f);
+    rr(g, 44, -48, 34, 6, 3, 0xe5524f); apple(52, -14, 4); apple(62, -14, 4); apple(72, -14, 4);
+    return;
+  }
+  // tier 3：花與果並存的大果園
+  aTree(-62, -4, 0.9, 5, true); aTree(-24, 0, 1.12, 6); aTree(18, -6, 0.95, 5, true); aTree(52, -2, 0.85, 4);
+  rr(g, -76, -6, 8, 6, 2, C.woodD);
+  for (let i = 0; i < 10; i++) { rr(g, -78 + i * 16, -10, 3, 12, 1, C.woodL); }
+  rr(g, -80, -8, 160, 3, 1.5, C.woodL);
+  crate(60, 4, 22); crate(34, 6, 22);
+  circ(g, 74, -16, 4, 0xe5524f); circ(g, -74, -14, 3, 0xffc2d4); circ(g, -68, -18, 3, 0xffc2d4);
+}
+
+// ───────── 養蜂場：蜂箱 → 蜂箱群 + 蜜罐攤 → 金色大蜂窩 ─────────
+function apiary(g, tier) {
+  const HONEY = 0xf6c453, HONEY_D = 0xdc9d2a;
+  const hive = (x, y, s = 1, boxes = 2) => {
+    ell(g, x, y + 1, 30 * s, 8 * s, 0x000000, 0.08);
+    rr(g, x - 11 * s, y - 6 * s, 3 * s, 6 * s, 1, C.woodD); rr(g, x + 8 * s, y - 6 * s, 3 * s, 6 * s, 1, C.woodD);
+    for (let i = 0; i < boxes; i++) {
+      const by = y - 6 * s - (i + 1) * 12 * s;
+      rr(g, x - 13 * s, by, 26 * s, 12 * s, 2.5 * s, i % 2 ? HONEY : 0xf9d97a); rr(g, x - 13 * s, by + 9 * s, 26 * s, 3 * s, 1.5, HONEY_D, 0.55);
+      if (i === 0) rr(g, x - 5 * s, by + 8 * s, 10 * s, 2.6 * s, 1.2, 0x5b3a22);
+    }
+    const top = y - 6 * s - boxes * 12 * s;
+    tri(g, x - 16 * s, top, x + 16 * s, top, x, top - 11 * s, C.roofBrown); rr(g, x - 16 * s, top - 2, 32 * s, 4, 2, shade(C.roofBrown, 0.85));
+  };
+  const flower = (x, y, c) => { rr(g, x - 0.7, y - 8, 1.4, 8, 0.7, C.leafD); circ(g, x, y - 9, 3.2, c); circ(g, x, y - 9, 1.4, 0xfff3b0); };
+  const bee = (x, y) => { ell(g, x, y, 6, 4.2, 0xffd34d); g.fillStyle(0x4a3524, 1); g.fillRect(x - 1.2, y - 2, 1.4, 4); g.fillRect(x + 1.2, y - 2, 1.2, 4); ell(g, x - 1, y - 3.4, 4, 2.6, 0xffffff, 0.7); };
+  const jar = (x, y) => { rr(g, x, y - 12, 10, 12, 3, HONEY); rr(g, x - 1, y - 14, 12, 3.6, 1.8, 0xb07a38); ell(g, x + 3, y - 7, 3, 5, 0xffffff, 0.35); };
+  ell(g, 0, 2, 150, 20, 0x000000, 0.06);
+  if (tier === 1) {
+    hive(-26, -2, 1, 2); hive(24, 0, 0.9, 2);
+    flower(-52, 2, 0xff9fb5); flower(0, 4, 0xffffff); flower(50, 2, 0xc6a8ff); bee(-8, -40); bee(30, -48);
+    return;
+  }
+  if (tier === 2) {
+    hive(-56, -2, 0.9, 2); hive(-18, 0, 1, 3); hive(18, -4, 0.85, 2);
+    planks(g, 40, -28, 38, 28, C.wood); rr(g, 36, -32, 46, 5, 2, C.woodL);
+    for (let i = 0; i < 4; i++) tri(g, 37 + i * 11.5, -32, 48.5 + i * 11.5, -32, 43 + i * 11.5, -20, i % 2 ? 0xffffff : HONEY_D);
+    rr(g, 40, -46, 38, 6, 3, HONEY_D); jar(46, -2); jar(60, -2); jar(68, -2);
+    flower(-76, 2, 0xff9fb5); flower(-36, 4, 0xffd36b); flower(2, 5, 0xc6a8ff);
+    bee(-30, -52); bee(-4, -62); bee(30, -50);
+    return;
+  }
+  // tier 3：金色蜂窩圓頂 + 蜂箱群
+  hive(-62, -2, 0.85, 3); hive(62, -2, 0.85, 3);
+  ell(g, 0, 2, 92, 14, 0x000000, 0.1);
+  ell(g, 0, -34, 78, 72, HONEY_D); ell(g, 0, -37, 70, 64, HONEY);
+  for (let i = 0; i < 5; i++) { g.lineStyle(2.4, HONEY_D, 0.7); g.beginPath(); g.arc(0, -8 - i * 12.5, 34 - i * 5.6, Math.PI + 0.25, TAU_ - 0.25, false); g.strokePath(); }
+  ell(g, -14, -52, 22, 30, 0xffffff, 0.22);
+  ell(g, 0, -12, 22, 26, 0x5b3a22); ell(g, 0, -10, 16, 20, 0x3a2414);
+  circ(g, 0, -72, 4, HONEY_D); rr(g, -1, -78, 2, 8, 1, C.woodD);
+  flower(-34, 4, 0xff9fb5); flower(-24, 6, 0xffffff); flower(26, 6, 0xffd36b); flower(36, 4, 0xc6a8ff);
+  jar(-44, 6); jar(34, 8);
+  bee(-24, -70); bee(14, -86); bee(40, -54); bee(-46, -40);
+}
+const TAU_ = Math.PI * 2;
+
+const PAINTERS = { kitchen, garden, lumber, dock, mine, orchard, apiary };
 
 /** 在 g 上畫出建築（先 clear 再呼叫） */
 export function paintBuilding(g, type, tier) {
@@ -163,7 +243,7 @@ export function paintBuilding(g, type, tier) {
 
 /** 建築頂端高度（放標籤 / 狀態泡泡用） */
 export function buildingHeight(type, tier) {
-  const base = { kitchen: [70, 100, 118], garden: [20, 50, 70], lumber: [44, 64, 70], dock: [30, 56, 60], mine: [66, 78, 82] }[type] || [60, 80, 90];
+  const base = { kitchen: [70, 100, 118], garden: [20, 50, 70], lumber: [44, 64, 70], dock: [30, 56, 60], mine: [66, 78, 82], orchard: [56, 64, 78], apiary: [44, 62, 92] }[type] || [60, 80, 90];
   return base[tier - 1] || base[0];
 }
 
@@ -174,4 +254,6 @@ export const FX_ANCHORS = {
   mine: { sparks: [-4, -22] },
   dock: { ripple: [0, -2] },
   garden: { drops: [0, -14] },
+  orchard: { drops: [0, -30] },
+  apiary: { drops: [0, -30] },
 };

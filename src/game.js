@@ -37,7 +37,7 @@ export const DOGS = [
 /** 每隻狗擅長的工作（派到擅長的建築，效率 ×1.5） */
 export const DOG_SPECIALTY = {
   momo:'kitchen', pipi:'kitchen', toto:'kitchen',
-  bobo:'garden', mimi:'garden', daisy:'garden',
+  bobo:'garden', mimi:'orchard', daisy:'apiary',
   dodo:'lumber', lucky:'lumber',
   nini:'dock', yoyo:'dock',
   kiki:'mine', coco:'mine',
@@ -48,6 +48,8 @@ export const RESOURCES = {
   veg:   { name:'蔬菜', emoji:'🥕' },
   fish:  { name:'鮮魚', emoji:'🐟' },
   stone: { name:'石頭', emoji:'🪨' },
+  fruit: { name:'水果', emoji:'🍎' },
+  honey: { name:'蜂蜜', emoji:'🍯' },
 };
 
 /**
@@ -59,14 +61,30 @@ export const BUILDINGS = {
   garden:  { id:'garden',  name:'蔬菜園',   emoji:'🥕', out:'veg',   rate:0.5,  build:{ coins:80 },           desc:'種出新鮮蔬菜，送去廚房煮湯。' },
   lumber:  { id:'lumber',  name:'伐木場',   emoji:'🪓', out:'wood',  rate:0.4,  build:{ coins:100 },          desc:'砍下木材，建造與升級建築都需要。' },
   dock:    { id:'dock',    name:'釣魚碼頭', emoji:'🎣', out:'fish',  rate:0.35, build:{ coins:260, wood:25 }, desc:'釣上肥美的魚，魚湯比蔬菜湯更值錢。' },
+  orchard: { id:'orchard', name:'果園',     emoji:'🍎', out:'fruit', rate:0.45, build:{ coins:1200, wood:40 }, desc:'結實纍纍的蘋果，煮成甜湯比蔬菜更值錢。' },
+  apiary:  { id:'apiary',  name:'養蜂場',   emoji:'🐝', out:'honey', rate:0.2,  build:{ coins:3500, wood:60, stone:30 }, desc:'採收香甜的蜂蜜，是最高級的湯底食材。' },
   mine:    { id:'mine',    name:'石頭礦坑', emoji:'⛏️', out:'stone', rate:0.25, build:{ coins:500, wood:60 }, desc:'挖出堅硬的石頭，高級升級需要它。' },
 };
-export const BUILDING_ORDER = ['kitchen', 'garden', 'lumber', 'dock', 'mine'];
-export const SOUP_VALUE = { veg:2, fish:4 };       // 每份食材煮成湯的價值
+export const BUILDING_ORDER = ['kitchen', 'garden', 'lumber', 'dock', 'orchard', 'mine', 'apiary'];
+export const SOUP_VALUE = { veg:2, fruit:3, fish:4, honey:8 };   // 每份食材煮成湯的價值
+export const FOOD_ORDER = ['honey', 'fish', 'fruit', 'veg'];     // 廚房優先使用最值錢的食材
 export const MAX_BUILDING_LEVEL = 8;
 export const SLOTS_BY_LEVEL = [0, 1, 1, 2, 2, 3, 3, 4, 4]; // 依建築等級可派駐的狗狗數
-export const PLOT_COUNT = 6;
-export const PLOT_UNLOCK_COST = [0, 0, 0, 800, 3000, 9000];
+export const PLOT_COUNT = 8;
+export const PLOT_UNLOCK_COST = [0, 0, 0, 800, 3000, 9000, 25000, 60000];
+
+/** 菜單研發：依序研發，每道新菜讓湯的售價提高（連乘） */
+export const RECIPES = [
+  { id:'onion',    name:'洋蔥甜湯',     emoji:'🧅', pct:10, cost:{ coins:1500 } },
+  { id:'mushroom', name:'奶油蘑菇濃湯', emoji:'🍄', pct:15, cost:{ coins:6000, wood:60 } },
+  { id:'chowder',  name:'海鮮巧達濃湯', emoji:'🦐', pct:20, cost:{ coins:20000, stone:50 } },
+  { id:'truffle',  name:'松露燉湯',     emoji:'✨', pct:25, cost:{ coins:70000, stone:150 } },
+  { id:'chef',     name:'主廚特製大鍋', emoji:'👨‍🍳', pct:30, cost:{ coins:220000, stone:400 } },
+];
+/** 重新開張：用這一輪賺到的金幣換「星星」，每顆星永久 +5% 全村產量 */
+export const STAR_DIVISOR = 50000;
+export const STAR_PCT = 5;
+export const prestigeStars = earned => Math.floor(Math.sqrt(Math.max(0, earned) / STAR_DIVISOR));
 export const OFFLINE_CAP_HOURS = 8;
 
 export const buildingTier = level => (level <= 2 ? 1 : level <= 5 ? 2 : 3);
@@ -137,6 +155,8 @@ export const GUEST_KINDS = [
   { id:'squirrel', emoji:'🐿️', name:'松鼠',   dish:'堅果燉湯',     needs:['lumber'] },
   { id:'penguin',  emoji:'🐧', name:'企鵝',   dish:'冰魚湯',       needs:['dock'] },
   { id:'hedgehog', emoji:'🦔', name:'刺蝟',   dish:'岩鹽香菇湯',   needs:['mine'] },
+  { id:'deer',     emoji:'🦌', name:'小鹿',   dish:'蘋果甜湯',     needs:['orchard'] },
+  { id:'owl',      emoji:'🦉', name:'貓頭鷹', dish:'蜂蜜牛奶湯',   needs:['apiary'] },
 ];
 export const GUEST_MAX = 3;
 export const GUEST_STAY_MIN = 12;              // 客人最多等幾分鐘
@@ -149,6 +169,7 @@ export const BOARD_SLOTS = 3;
 export const BOARD_COOLDOWN = 120;            // 完成後多久出現新委託（秒）
 export const BOARD_UNIT = { wood:2.5, stone:4.5 }; // 每單位的基礎價值（金幣）
 const rnd = (a, b) => a + Math.random() * (b - a);
+const fmtN = n => Math.round(n).toLocaleString();
 
 const TASKS = [
   { id:'earn', title:'賺取 500 金幣', desc:'讓狗狗們努力工作吧！', target:500, reward:60, xp:15 },
@@ -164,7 +185,7 @@ const TASKS = [
 const emptyProgress = () => ({ earn:0, upgrade:0, feed1:0, pet5:0, adopt:0, buy:0, serve:0, board:0 });
 const today = () => new Date().toLocaleDateString('en-CA');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const emptyRes = () => ({ wood:0, veg:0, fish:0, stone:0 });
+const emptyRes = () => Object.fromEntries(Object.keys(RESOURCES).map(k => [k, 0]));
 
 function defaultState(user) {
   return {
@@ -187,6 +208,7 @@ function defaultState(user) {
     claimedTasks: [],
     guests: [], nextGuestAt: Date.now() + 30000, friends: {}, guestsServed: 0,
     board: [null, null, null], boardDone: 0,
+    menu: [], stars: 0, rebirths: 0, runEarned: 0,
   };
 }
 
@@ -223,12 +245,17 @@ export class ParkGame {
     if (!d.ownedDogs.includes(d.activeDog)) d.activeDog = d.ownedDogs[0];
     if (!Array.isArray(d.plots)) this.migrateFromV2();
     d.res = { ...emptyRes(), ...(d.res || {}) };
+    Object.keys(d.res).forEach(k => { if (!Number.isFinite(d.res[k])) d.res[k] = 0; });
+    if (!Number.isFinite(d.coins)) d.coins = 0;
     d.dogWork = d.dogWork || {};
     d.dogStats = d.dogStats || {};
     d.taskProgress = { ...emptyProgress(), ...(d.taskProgress || {}) };
     d.plotsUnlocked = clamp(Number(d.plotsUnlocked) || 3, 3, PLOT_COUNT);
     d.guests = (Array.isArray(d.guests) ? d.guests : []).filter(g => g && GUEST_KINDS.some(k => k.id === g.kind) && Number.isFinite(g.arrive)).slice(0, GUEST_MAX);
     d.friends = (d.friends && typeof d.friends === 'object') ? d.friends : {};
+    d.menu = (Array.isArray(d.menu) ? d.menu : []).filter((id, i) => RECIPES[i]?.id === id);
+    d.stars = Math.max(0, Math.floor(Number(d.stars) || 0)); d.rebirths = Math.max(0, Math.floor(Number(d.rebirths) || 0));
+    d.runEarned = Number.isFinite(d.runEarned) ? d.runEarned : (d.totalEarned || 0);
     d.guestsServed = Number(d.guestsServed) || 0; d.boardDone = Number(d.boardDone) || 0;
     if (!Number.isFinite(d.nextGuestAt)) d.nextGuestAt = Date.now() + 30000;
     d.board = Array.from({ length: BOARD_SLOTS }, (_, i) => {
@@ -463,8 +490,44 @@ export class ParkGame {
     return Math.min(COMFORT_CAP, sum);
   }
 
+  // ───────────────────────── 菜單研發 / 重新開張 ─────────────────────────
+  nextRecipe() { return RECIPES[this.data.menu.length] || null; }
+  research() {
+    const r = this.nextRecipe();
+    if (!r) return this.setNotice('所有菜色都研發完成了！');
+    if (!this.canAfford(r.cost)) return this.setNotice(`研發「${r.name}」需要：${this.costText(r.cost)}。`);
+    this.pay(r.cost);
+    this.data.menu.push(r.id);
+    this.notice = `${r.emoji}「${r.name}」研發成功！湯的售價 +${r.pct}%（目前合計 ×${this.soupMult().toFixed(2)}）。`;
+    this.addXp(30);
+    this.persist();
+    return true;
+  }
+  prestigeGain() { return prestigeStars(this.data.runEarned); }
+  rebirth() {
+    const d = this.data, gain = this.prestigeGain();
+    if (gain < 1) return this.setNotice(`這一輪至少要賺到 ${fmtN(STAR_DIVISOR)} 金幣，才能換到星星。`);
+    d.stars += gain; d.rebirths += 1; d.runEarned = 0;
+    d.coins = 300 + 200 * d.stars;
+    d.res = emptyRes();
+    d.plots = [
+      { type:'kitchen', level:1, workers: d.ownedDogs[0] ? [d.ownedDogs[0]] : [], spent:0 },
+      { type:'garden', level:1, workers: d.ownedDogs[1] ? [d.ownedDogs[1]] : [], spent:0 },
+      ...Array(PLOT_COUNT - 2).fill(null),
+    ];
+    d.plotsUnlocked = 3; d.menu = []; d.guests = []; d.board = [null, null, null];
+    d.nextGuestAt = Date.now() + 30000; d.lastTick = Date.now();
+    this.acc.forEach(a => { a.coins = 0; a.amount = 0; });
+    this.selectedPlot = null;
+    this.notice = `⭐ 小鎮重新開張！獲得 ${gain} 顆星星，全村產量永久 +${d.stars * STAR_PCT}%。狗狗、親密度、裝飾與熟客都留著。`;
+    this.persist();
+    return true;
+  }
+
   /** 全村產量加成 = 裝飾舒適度 + 客人友好度 */
-  bonusPct() { return this.comfortPct() + this.friendPct(); }
+  bonusPct() { return this.comfortPct() + this.friendPct() + this.starPct(); }
+  starPct() { return this.data.stars * STAR_PCT; }
+  soupMult() { return this.data.menu.reduce((m, id) => m * (1 + RECIPES.find(r => r.id === id).pct / 100), 1); }
   friendPct() { return Math.min(FRIEND_CAP, GUEST_KINDS.reduce((t, k) => t + friendLevel(this.data.friends[k.id] || 0), 0)); }
 
   plotEff(i) {
@@ -482,14 +545,15 @@ export class ParkGame {
 
   /** 預估每秒金幣（HUD 顯示用）：廚房吃到的食材 × 湯的價值 */
   incomePerSec() {
-    let veg = 0, fish = 0, cap = 0;
+    const supply = {}; let cap = 0;
     this.data.plots.forEach((p, i) => {
       if (!p) return;
-      const r = this.plotRate(i);
-      if (p.type === 'garden') veg += r; else if (p.type === 'dock') fish += r; else if (p.type === 'kitchen') cap += r;
+      const r = this.plotRate(i), out = BUILDINGS[p.type].out;
+      if (out && SOUP_VALUE[out]) supply[out] = (supply[out] || 0) + r; else if (p.type === 'kitchen') cap += r;
     });
-    const useFish = Math.min(fish, cap), useVeg = Math.min(veg, cap - useFish);
-    return useFish * SOUP_VALUE.fish + useVeg * SOUP_VALUE.veg;
+    let total = 0;
+    for (const f of FOOD_ORDER) { const use = Math.min(supply[f] || 0, cap); cap -= use; total += use * SOUP_VALUE[f]; }
+    return total * this.soupMult();
   }
 
   /** 廚房的食材供應是否跟不上（提示玩家多蓋菜園 / 碼頭） */
@@ -498,9 +562,9 @@ export class ParkGame {
     this.data.plots.forEach((p, i) => {
       if (!p) return;
       const r = this.plotRate(i);
-      if (p.type === 'garden' || p.type === 'dock') supply += r; else if (p.type === 'kitchen') cap += r;
+      if (SOUP_VALUE[BUILDINGS[p.type].out]) supply += r; else if (p.type === 'kitchen') cap += r;
     });
-    return cap > 0 && supply < cap * 0.95 && this.data.res.veg < 1 && this.data.res.fish < 1;
+    return cap > 0 && supply < cap * 0.95 && FOOD_ORDER.every(f => this.data.res[f] < 1);
   }
 
   // ───────────────────────── 時間推進（放置收益）─────────────────────────
@@ -520,7 +584,7 @@ export class ParkGame {
     Object.keys(d.res).forEach(k => { res[k] = d.res[k] - before.res[k]; });
     const rep = { dt: real, coins: d.coins - before.coins, res, levelUps: this.levelUps.splice(0) };
     if (rep.coins > 0) {
-      d.totalEarned += rep.coins;
+      d.totalEarned += rep.coins; d.runEarned += rep.coins;
       d.taskProgress.earn = Math.min(TASKS[0].target, (d.taskProgress.earn || 0) + rep.coins);
     }
     return rep;
@@ -560,7 +624,7 @@ export class ParkGame {
     const k = this.guestKind(g), missing = this.guestMissing(g);
     if (missing.length) return this.setNotice(`${k.name}想喝「${k.dish}」，還缺：${missing.map(t => BUILDINGS[t].name).join('、')}要有狗狗駐守。`);
     const tip = this.guestTip(g), before = friendLevel(d.friends[k.id] || 0);
-    d.coins += tip; d.totalEarned += tip;
+    d.coins += tip; d.totalEarned += tip; d.runEarned += tip;
     d.friends[k.id] = (d.friends[k.id] || 0) + 1;
     d.guests = d.guests.filter(x => x.id !== id);
     d.guestsServed += 1;
@@ -603,7 +667,7 @@ export class ParkGame {
     if (!q || !q.need) return false;
     if (d.res[q.res] < q.need) return this.setNotice(`${RESOURCES[q.res].name}還不夠：需要 ${q.need}，目前 ${Math.floor(d.res[q.res])}。`);
     d.res[q.res] -= q.need;
-    d.coins += q.reward; d.totalEarned += q.reward;
+    d.coins += q.reward; d.totalEarned += q.reward; d.runEarned += q.reward;
     d.board[i] = { readyAt: Date.now() + BOARD_COOLDOWN * 1000 };
     d.boardDone += 1;
     d.taskProgress.board = 1;
@@ -626,12 +690,11 @@ export class ParkGame {
       } else kitchens.push({ i, cap: amount });
       p.workers.forEach(id => this.gainWorkXp(id, h));
     });
+    const mult = this.soupMult();
     kitchens.forEach(k => {
-      let cap = k.cap;
-      const useFish = Math.min(d.res.fish, cap); cap -= useFish;
-      const useVeg = Math.min(d.res.veg, cap);
-      d.res.fish -= useFish; d.res.veg -= useVeg;
-      const coins = useFish * SOUP_VALUE.fish + useVeg * SOUP_VALUE.veg;
+      let cap = k.cap, coins = 0;
+      for (const r of FOOD_ORDER) { const use = Math.min(d.res[r], cap); d.res[r] -= use; cap -= use; coins += use * SOUP_VALUE[r]; }
+      coins *= mult;
       d.coins += coins;
       this.acc[k.i].coins += coins;
     });

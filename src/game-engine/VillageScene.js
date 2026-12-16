@@ -7,15 +7,15 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const tierOf = level => (level <= 2 ? 1 : level <= 5 ? 2 : 3);
 
-// 6 塊土地（前 3 塊在後排，開墾後在前排）與每座建築的 4 個工作位（相對建築底部中心）
+// 8 塊土地（4 欄 × 2 排：先開後排，再開前排）與每座建築的 4 個工作位（相對建築底部中心）
 export const PLOT_POS = [
-  { x: 110, y: 178 }, { x: 320, y: 178 }, { x: 530, y: 178 },
-  { x: 110, y: 348 }, { x: 320, y: 348 }, { x: 530, y: 348 },
+  { x: 80, y: 178 }, { x: 240, y: 178 }, { x: 400, y: 178 }, { x: 560, y: 178 },
+  { x: 80, y: 348 }, { x: 240, y: 348 }, { x: 400, y: 348 }, { x: 560, y: 348 },
 ];
 export const SLOT_OFFSETS = [[-46, 24], [-15, 28], [16, 24], [47, 28]];
 const REST_BOUNDS = { minX: 40, maxX: 600, minY: 394, maxY: 428 };
 const DECOR_SPOTS = [
-  [36, 414], [604, 416], [215, 408], [430, 410], [320, 428], [110, 268], [530, 268], [215, 270], [428, 270], [60, 306], [585, 306], [170, 428], [470, 428],
+  [36, 414], [604, 416], [215, 408], [430, 410], [320, 428], [160, 268], [480, 268], [320, 270], [400, 306], [24, 306], [616, 306], [170, 428], [470, 428],
 ];
 const DECOR_META = {
   flower: { size: 26, sway: 0.05 }, tree: { size: 54, sway: 0.02 }, ball: { size: 22 }, bone: { size: 22 }, bench: { size: 34 },
@@ -24,7 +24,7 @@ const DECOR_META = {
 
 /**
  * 村莊場景（邏輯尺寸固定 640×440，再依容器縮放）。
- * 《貓咪和湯》童話森林空地風格：粉彩晨光天空、層疊遠林、蜿蜒奶油石徑、櫻花與暖杏果樹、飄落花瓣與光點。
+ * bridge：size / dpr / pending / onDogTap / onPlotTap
  */
 export function makeVillageScene(bridge) {
   return class VillageScene extends Phaser.Scene {
@@ -64,244 +64,98 @@ export function makeVillageScene(bridge) {
       this.root.setPosition(((w - W * k) / 2) * dpr, ((h - H * k) / 2) * dpr);
     }
 
-    // ───────── 背景（貓咪和湯風童話森林空地）─────────
+    // ───────── 背景 ─────────
     drawBackground() {
       const g = this.bgG;
       g.clear();
-      let seed = 11;
-      const r = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-      const mix = (a, b, t) => {
-        const c = (x, y) => Math.round(x + (y - x) * t);
-        return (c((a >> 16) & 255, (b >> 16) & 255) << 16) | (c((a >> 8) & 255, (b >> 8) & 255) << 8) | c(a & 255, b & 255);
-      };
-
-      // 1. 天空：粉嫩薄荷藍 → 奶油蜜桃的柔霧水彩漸層
-      const stops = [0xc2e6f0, 0xd8efea, 0xf2f0dc, 0xffe8cd];
-      for (let i = 0; i < 24; i++) {
-        const u = (i / 23) * (stops.length - 1);
-        const idx = Math.min(stops.length - 2, Math.floor(u));
-        g.fillStyle(mix(stops[idx], stops[idx + 1], u - idx), 1);
-        g.fillRect(0, i * 6, W, 7);
-      }
-
-      // 暖陽與柔和斜射光束（森林空地的晨光感）
-      g.fillStyle(0xfff5c9, 0.14);
-      g.fillTriangle(515, 34, 240, 290, 380, 310);
-      g.fillTriangle(515, 34, 410, 310, 560, 290);
-      [[518, 36, 56, 0.1], [518, 36, 40, 0.18], [518, 36, 26, 0.92]].forEach(([x, y, rr, al], i) => {
-        g.fillStyle(i === 2 ? 0xffeaa8 : 0xfff6cf, al);
-        g.fillCircle(x, y, rr);
-      });
-
-      // 2. 遠方薄霧樹林剪影 & 柔和水彩山丘
-      const mistTree = (x, y, s, col) => {
-        g.fillStyle(col, 0.85);
-        g.fillCircle(x, y - 16 * s, 14 * s);
-        g.fillCircle(x - 10 * s, y - 9 * s, 10 * s);
-        g.fillCircle(x + 10 * s, y - 10 * s, 10 * s);
-      };
-      for (let x = -10; x <= W + 20; x += 26) {
-        mistTree(x, 118 + Math.sin(x * 0.04) * 5, 0.78 + r() * 0.35, x % 52 === 0 ? 0xc6e2be : 0xb8d9b3);
-      }
-      const hill = (x, y, w, h, c) => {
+      let seed = 7; const r = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      const mix = (a, b, t) => { const c = (x, y) => Math.round(x + (y - x) * t); return (c((a >> 16) & 255, (b >> 16) & 255) << 16) | (c((a >> 8) & 255, (b >> 8) & 255) << 8) | c(a & 255, b & 255); };
+      // 天空：粉嫩的蜜桃奶油漸層
+      const top = 0xbfe6f5, bot = 0xfff0dc;
+      for (let i = 0; i < 16; i++) { g.fillStyle(mix(top, bot, i / 15), 1); g.fillRect(0, i * 9, W, 10); }
+      // 太陽與柔光
+      [[520, 40, 54, 0.1], [520, 40, 40, 0.16], [520, 40, 28, 0.9]].forEach(([x, y, rr, al], i) => { g.fillStyle(i === 2 ? 0xffe8a0 : 0xfff4c8, al); g.fillCircle(x, y, rr); });
+      // 遠山：圓圓的棉花糖丘陵（帶小圓點花紋）
+      const hill = (x, y, w, h, c, dots) => {
         g.fillStyle(c, 1); g.fillEllipse(x, y, w, h);
-        g.fillStyle(mix(c, 0xffffff, 0.25), 0.55); g.fillEllipse(x - w * 0.08, y - h * 0.16, w * 0.6, h * 0.35);
+        g.fillStyle(mix(c, 0xffffff, 0.35), 0.8);
+        for (let i = 0; i < dots; i++) g.fillCircle(x + (r() - 0.5) * w * 0.6, y - h * 0.1 + (r() - 0.3) * h * 0.3, 2 + r() * 2);
       };
-      hill(120, 134, 380, 88, 0xcbe4b8);
-      hill(420, 138, 430, 96, 0xbcdca8);
-      hill(600, 130, 260, 78, 0xd4e8c0);
-
-      // 3. 溫暖柔和草地基底 + 水彩草坪色塊 + 陽光光斑
-      g.fillStyle(0xb3db95, 1);
-      g.fillRect(0, 118, W, H - 118);
-
-      // 柔和的草地色差斑塊（取代生硬直線割草條）
-      const patches = [
-        [95, 195, 210, 74, 0xc1e4a2, 0.55], [335, 192, 230, 78, 0xc5e6a6, 0.5], [535, 204, 190, 70, 0xa8d38a, 0.45],
-        [185, 315, 270, 88, 0xc2e4a3, 0.5], [475, 318, 250, 84, 0xabd58e, 0.45], [320, 410, 520, 72, 0xbfe29f, 0.6],
-      ];
-      patches.forEach(([x, y, w, h, c, a]) => { g.fillStyle(c, a); g.fillEllipse(x, y, w, h); });
-
-      // 溫暖陽光光斑
-      [[210, 224, 96, 36], [425, 236, 110, 40], [315, 312, 130, 44], [150, 398, 120, 32], [490, 396, 110, 32]].forEach(([x, y, w, h]) => {
-        g.fillStyle(0xfff7cf, 0.2); g.fillEllipse(x, y, w, h);
-      });
-
-      // 4. 蜿蜒的奶油砂石小路（自然串聯前後排 6 塊地與休息區）
-      const pathNodes = [];
-      for (let i = 0; i <= 26; i++) {
-        const px = 44 + (i / 26) * 552;
-        const py = 258 + Math.sin(i * 0.45) * 8;
-        pathNodes.push([px, py]);
-      }
-      // 路徑外緣暖沙色陰影
-      g.fillStyle(0xe2cca0, 0.95);
-      pathNodes.forEach(([px, py]) => g.fillEllipse(px, py + 2, 38, 24));
-      [110, 320, 530].forEach(x => g.fillRoundedRect(x - 14, 192, 28, 124, 14));
-      for (let i = 0; i <= 22; i++) {
-        const px = 62 + (i / 22) * 516;
-        const py = 392 + Math.sin(i * 0.5) * 4;
-        g.fillEllipse(px, py + 2, 34, 19);
-      }
-      // 路徑內層柔和奶油色
-      g.fillStyle(0xf8ecd0, 1);
-      pathNodes.forEach(([px, py]) => g.fillEllipse(px, py, 32, 19));
-      [110, 320, 530].forEach(x => g.fillRoundedRect(x - 10.5, 194, 21, 120, 10.5));
-      for (let i = 0; i <= 22; i++) {
-        const px = 62 + (i / 22) * 516;
-        const py = 392 + Math.sin(i * 0.5) * 4;
-        g.fillEllipse(px, py, 28, 14);
-      }
-      // 圓潤小踏石與碎石點綴
-      for (let i = 0; i < 28; i++) {
-        const x = 48 + i * 20 + (i % 2) * 4;
-        const y = 258 + Math.sin((i / 28) * 11) * 7 + ((i % 3) - 1) * 2.5;
-        g.fillStyle(i % 2 ? 0xebdab2 : 0xe3cf9f, 0.9);
-        g.fillEllipse(x, y, 8.5, 4.6);
-      }
-      for (let i = 0; i < 22; i++) {
-        const x = 74 + i * 22.5;
-        g.fillStyle(i % 2 ? 0xebdab2 : 0xe4d1a3, 0.85);
-        g.fillEllipse(x, 392 + (i % 2) * 2.2, 7.5, 3.8);
-      }
-
-      // 5. 森林小路邊的可愛木牌、樹樁與磨菇
-      const stump = (x, y, s = 1) => {
-        g.fillStyle(0x4c5834, 0.14); g.fillEllipse(x, y + 2, 20 * s, 6 * s);
-        g.fillStyle(0xa7774a, 1); g.fillRoundedRect(x - 7 * s, y - 9 * s, 14 * s, 10 * s, 3);
-        g.fillStyle(0xe6be8a, 1); g.fillEllipse(x, y - 9 * s, 14 * s, 6 * s);
-        g.lineStyle(1, 0x835935, 0.6); g.strokeEllipse(x, y - 9 * s, 8 * s, 3.2 * s);
+      hill(110, 132, 360, 100, 0xcfe9c0, 7); hill(420, 138, 420, 112, 0xbfe0b0, 8); hill(600, 128, 280, 88, 0xd8edc8, 5);
+      // 草地
+      g.fillStyle(0xb5de9a, 1); g.fillRect(0, 120, W, H - 120);
+      // 割草條紋
+      g.fillStyle(0xc1e5a7, 0.55);
+      for (let i = 0; i < 9; i++) g.fillRect(0, 124 + i * 36, W, 18);
+      // 草地上的圓圓土丘與花園
+      g.fillStyle(0xa7d48b, 0.5);
+      for (let i = 0; i < 5; i++) g.fillEllipse(40 + i * 140, 300 + (i % 2) * 40, 190, 40);
+      // 小路：奶油色圓石磚
+      g.fillStyle(0xe6d2a6, 1);
+      g.fillEllipse(320, 262, 574, 28);
+      [80, 240, 400, 560].forEach(x => g.fillRoundedRect(x - 13, 196, 26, 112, 12));
+      g.fillEllipse(320, 394, 524, 22);
+      g.fillStyle(0xf8ecce, 1);
+      g.fillEllipse(320, 260, 566, 22);
+      [80, 240, 400, 560].forEach(x => g.fillRoundedRect(x - 10, 196, 20, 110, 10));
+      g.fillEllipse(320, 392, 516, 16);
+      g.fillStyle(0xe9d7ae, 0.9);
+      for (let i = 0; i < 26; i++) { const x = 50 + i * 21 + (i % 2) * 4; g.fillEllipse(x, 260 + (i % 3 - 1) * 3, 7, 4); }
+      for (let i = 0; i < 22; i++) { const x = 70 + i * 23; g.fillEllipse(x, 392 + (i % 2) * 2, 7, 3.6); }
+      // 小草叢
+      const tuft = (x, y, c) => { g.fillStyle(c, 1); g.fillTriangle(x - 4, y, x - 2, y - 7, x, y); g.fillTriangle(x - 1, y, x + 1, y - 9, x + 3, y); g.fillTriangle(x + 2, y, x + 5, y - 6, x + 6, y); };
+      // 圓滾滾的樹（粉紅櫻花 + 綠樹）
+      const tree = (x, y, s, pink) => {
+        g.fillStyle(0x000000, 0.07); g.fillEllipse(x, y + 1, 36 * s, 10 * s);
+        g.fillStyle(0xb98a5a, 1); g.fillRoundedRect(x - 3.5 * s, y - 20 * s, 7 * s, 20 * s, 3);
+        const main = pink ? 0xffbdd0 : 0x7cc47a, hi = pink ? 0xffd9e4 : 0x9bd88f, sh = pink ? 0xf5a3bd : 0x62ac66;
+        g.fillStyle(sh, 1); g.fillCircle(x, y - 28 * s, 17 * s);
+        g.fillStyle(main, 1); g.fillCircle(x - 9 * s, y - 25 * s, 12 * s); g.fillCircle(x + 9 * s, y - 25 * s, 12 * s); g.fillCircle(x, y - 34 * s, 14 * s);
+        g.fillStyle(hi, 1); g.fillCircle(x - 6 * s, y - 38 * s, 5 * s); g.fillCircle(x + 7 * s, y - 31 * s, 3.2 * s);
+        g.fillStyle(pink ? 0xffffff : 0xc8ecb8, 0.9); g.fillCircle(x - 9 * s, y - 29 * s, 1.6 * s); g.fillCircle(x + 5 * s, y - 38 * s, 1.4 * s);
       };
-      const shroom = (x, y, s = 1, pink = true) => {
-        g.fillStyle(0xfff4e2, 1); g.fillRoundedRect(x - 2.2 * s, y - 6 * s, 4.4 * s, 6 * s, 2);
-        g.fillStyle(pink ? 0xf28787 : 0xf4b678, 1); g.fillEllipse(x, y - 7 * s, 12 * s, 8 * s);
-        g.fillStyle(0xfffaf2, 0.95); g.fillCircle(x - 2.6 * s, y - 8 * s, 1.3 * s); g.fillCircle(x + 2.4 * s, y - 6.8 * s, 1 * s);
-      };
-      stump(214, 246, 0.9); shroom(224, 248, 0.85, true);
-      stump(426, 244, 0.85); shroom(415, 247, 0.8, false);
-      [[158, 232], [484, 234], [38, 344], [602, 346]].forEach(([x, y], i) => shroom(x, y, 0.9 + (i % 2) * 0.18, i % 2 === 0));
-
-      // 小木頭路標
-      g.fillStyle(0x4c5834, 0.14); g.fillEllipse(264, 250, 14, 4.5);
-      g.fillStyle(0x9a6d44, 1); g.fillRoundedRect(262, 231, 4, 19, 1.5);
-      g.fillStyle(0xd6a572, 1); g.fillRoundedRect(253, 227, 22, 9, 3);
-      g.lineStyle(1, 0x7d5533, 0.7); g.strokeRoundedRect(253, 227, 22, 9, 3);
-
-      // 6. 童話風圓滾滾森林大樹（粉嫩櫻花樹 + 暖杏樹 + 青苔綠樹）
-      const tree = (x, y, s, style) => {
-        g.fillStyle(0x4c5834, 0.12); g.fillEllipse(x, y + 1.5, 38 * s, 10 * s);
-        g.fillStyle(0xa8784e, 1); g.fillRoundedRect(x - 4 * s, y - 22 * s, 8 * s, 22 * s, 3.5);
-        g.fillStyle(0x8c5e3a, 0.45); g.fillRoundedRect(x + 0.5 * s, y - 20 * s, 3 * s, 19 * s, 1.5);
-        const pal = style === 'sakura'
-          ? { sh: 0xf29cb8, main: 0xffc2d4, hi: 0xffe2eb, dot: 0xffffff }
-          : style === 'apricot'
-          ? { sh: 0xe6a76c, main: 0xf9c88b, hi: 0xffe4ba, dot: 0xfff8e2 }
-          : { sh: 0x5ea562, main: 0x80c67c, hi: 0xa4dc98, dot: 0xdaf2c6 };
-        g.fillStyle(pal.sh, 1); g.fillCircle(x, y - 28 * s, 17.5 * s);
-        g.fillStyle(pal.main, 1);
-        g.fillCircle(x - 9.5 * s, y - 25 * s, 12.2 * s);
-        g.fillCircle(x + 9.5 * s, y - 25 * s, 12.2 * s);
-        g.fillCircle(x, y - 35 * s, 14.5 * s);
-        g.fillStyle(pal.hi, 1);
-        g.fillCircle(x - 5.5 * s, y - 39 * s, 5.8 * s);
-        g.fillCircle(x + 6.5 * s, y - 32 * s, 3.8 * s);
-        g.fillStyle(pal.dot, 0.9);
-        g.fillCircle(x - 9 * s, y - 28 * s, 1.6 * s);
-        g.fillCircle(x + 5 * s, y - 38 * s, 1.4 * s);
-        g.fillCircle(x + 11 * s, y - 24 * s, 1.3 * s);
-      };
-      tree(20, 148, 1.02, 'sakura');
-      tree(622, 152, 1.06, 'green');
-      tree(16, 298, 0.92, 'green');
-      tree(628, 302, 0.96, 'sakura');
-      tree(26, 434, 1.12, 'sakura');
-      tree(614, 436, 1.1, 'apricot');
-
-      // 圓圓的漿果花灌木
-      const bush = (x, y, s) => {
-        g.fillStyle(0x4c5834, 0.1); g.fillEllipse(x, y + 1, 30 * s, 7 * s);
-        g.fillStyle(0x6db66e, 1); g.fillCircle(x, y - 7 * s, 8.8 * s);
-        g.fillStyle(0x88cf82, 1); g.fillCircle(x - 7 * s, y - 4.5 * s, 7 * s); g.fillCircle(x + 7 * s, y - 4.5 * s, 7 * s);
-        g.fillStyle(0xa9e29c, 1); g.fillCircle(x - 2 * s, y - 10.5 * s, 3.4 * s);
-        g.fillStyle(0xff9eb6, 0.95); g.fillCircle(x + 6 * s, y - 7.5 * s, 1.6 * s); g.fillCircle(x - 6.5 * s, y - 4 * s, 1.6 * s);
-      };
-      [[204, 146], [436, 148], [62, 232], [578, 232], [206, 332], [434, 334], [64, 380], [576, 382]].forEach(([x, y], i) => bush(x, y, 0.85 + (i % 3) * 0.1));
-
-      // 五瓣小花 & 三葉草小草叢
-      const tuft = (x, y, c) => {
-        g.fillStyle(c, 1);
-        g.fillTriangle(x - 4, y, x - 2, y - 7, x, y);
-        g.fillTriangle(x - 1, y, x + 1, y - 9, x + 3, y);
-        g.fillTriangle(x + 2, y, x + 5, y - 6, x + 6, y);
-      };
-      const cols = [0xffa3ba, 0xffd773, 0xfffdf7, 0xc9aeff, 0xffbe90];
-      for (let i = 0; i < 62; i++) {
-        const x = 22 + r() * 596, y = 128 + r() * 304;
-        const nearPlot = PLOT_POS.some(p => Math.abs(x - p.x) < 92 && y > p.y - 125 && y < p.y + 52);
-        const onPath = Math.abs(y - 258) < 20 || (y > 382 && y < 404);
+      tree(20, 150, 1, true); tree(622, 154, 1.05, false); tree(16, 300, 0.9, false); tree(628, 304, 0.95, true); tree(28, 434, 1.1, true); tree(614, 436, 1.1, false);
+      // 圓圓的小灌木與蘑菇
+      const bush = (x, y, s) => { g.fillStyle(0x000000, 0.06); g.fillEllipse(x, y + 1, 30 * s, 7 * s); g.fillStyle(0x86cc7e, 1); g.fillCircle(x - 7 * s, y - 5 * s, 7 * s); g.fillCircle(x + 7 * s, y - 5 * s, 7 * s); g.fillCircle(x, y - 8 * s, 8.5 * s); g.fillStyle(0xa6e098, 1); g.fillCircle(x - 2 * s, y - 11 * s, 3 * s); g.fillStyle(0xff9fb5, 1); g.fillCircle(x + 6 * s, y - 8 * s, 1.5 * s); g.fillCircle(x - 7 * s, y - 4 * s, 1.5 * s); };
+      [[160, 206], [320, 204], [480, 206], [26, 232], [614, 232], [160, 336], [320, 338], [480, 336]].forEach(([x, y], i) => bush(x, y, 0.85 + (i % 3) * 0.1));
+      const shroom = (x, y, s) => { g.fillStyle(0xfff3e0, 1); g.fillRoundedRect(x - 2.2 * s, y - 6 * s, 4.4 * s, 6 * s, 2); g.fillStyle(0xff8c8c, 1); g.fillEllipse(x, y - 7 * s, 12 * s, 8 * s); g.fillStyle(0xffffff, 1); g.fillCircle(x - 2.6 * s, y - 8 * s, 1.2 * s); g.fillCircle(x + 2.4 * s, y - 6.8 * s, 1 * s); };
+      [[158, 232], [484, 236], [36, 346], [606, 348]].forEach(([x, y], i) => shroom(x, y, 0.9 + (i % 2) * 0.2));
+      // 花：五瓣小花
+      const cols = [0xff9fb5, 0xffd36b, 0xffffff, 0xc6a8ff, 0xffb88a];
+      for (let i = 0; i < 52; i++) {
+        const x = 20 + r() * 600, y = 128 + r() * 308;
+        const nearPlot = PLOT_POS.some(p => Math.abs(x - p.x) < 84 && y > p.y - 125 && y < p.y + 52);
+        const onPath = Math.abs(y - 262) < 18 || (y > 384 && y < 404);
         if (nearPlot || onPath) { r(); continue; }
-        if (i % 4 === 0) { tuft(x, y, 0x8ec776); continue; }
+        if (i % 5 === 0) { tuft(x, y, 0x95cc7c); continue; }
         const c = cols[i % cols.length];
-        g.fillStyle(c, 1);
-        for (let k = 0; k < 5; k++) {
-          const a = (k / 5) * Math.PI * 2 + 0.3;
-          g.fillCircle(x + Math.cos(a) * 2.2, y + Math.sin(a) * 2.2, 1.75);
-        }
-        g.fillStyle(0xfff2a8, 1); g.fillCircle(x, y, 1.3);
+        g.fillStyle(c, 1); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + 0.3; g.fillCircle(x + Math.cos(a) * 2.2, y + Math.sin(a) * 2.2, 1.7); }
+        g.fillStyle(0xfff0a0, 1); g.fillCircle(x, y, 1.3);
       }
-
-      // 7. 底部溫馨奶油木柵欄（柔和奶木色 + 圓柱頂端陰影）
-      g.fillStyle(0xdec59d, 1); g.fillRect(0, H - 10, W, 4);
-      g.fillStyle(0xf9eedb, 1); g.fillRect(0, H - 10, W, 2.5);
-      for (let x = 8; x < W; x += 18) {
-        g.fillStyle(0xdec59d, 1); g.fillRoundedRect(x + 0.8, H - 15, 9, 15, 3.2);
-        g.fillStyle(0xfff7ea, 1); g.fillRoundedRect(x, H - 15.5, 8.6, 14.5, 3.2);
-      }
-
-      // 8. 雲朵：純淨軟綿的水彩棉花雲（無卡通五官，更貼近貓咪和湯繪本感）
+      // 底部的小木柵欄
+      g.fillStyle(0xffffff, 1);
+      for (let x = 6; x < W; x += 16) { g.fillRoundedRect(x, H - 14, 9, 14, 3); }
+      g.fillRect(0, H - 9, W, 3.5);
+      g.fillStyle(0xf0e1cb, 1); g.fillRect(0, H - 5.5, W, 1.5);
+      // 雲：圓滾滾的棉花雲
       this.cloudLayer.removeAll(true);
-      [[96, 36, 1.05], [310, 24, 0.82], [448, 56, 1.0]].forEach(([x, y, s]) => {
+      [[90, 34, 1], [330, 22, 0.8], [440, 56, 1.05]].forEach(([x, y, s]) => {
         const c = this.add.graphics();
-        c.fillStyle(0xffe6d8, 0.55);
-        c.fillRoundedRect(-25 * s, 4 * s, 50 * s, 10 * s, 5 * s);
-        c.fillStyle(0xfffcf6, 0.94);
-        c.fillCircle(0, -1 * s, 11 * s);
-        c.fillCircle(-15 * s, 3 * s, 8.2 * s);
-        c.fillCircle(16 * s, 3 * s, 9 * s);
-        c.fillCircle(6 * s, -7 * s, 10 * s);
-        c.fillRoundedRect(-24 * s, 2 * s, 48 * s, 10 * s, 5 * s);
-        c.setPosition(x, y);
-        c.speed = rnd(1.8, 4.2);
-        this.cloudLayer.add(c);
+        c.fillStyle(0xffffff, 0.95); c.fillCircle(0, 0, 11 * s); c.fillCircle(-16 * s, 3 * s, 8 * s); c.fillCircle(16 * s, 3 * s, 9 * s); c.fillCircle(6 * s, -7 * s, 10 * s); c.fillRoundedRect(-24 * s, 2 * s, 48 * s, 11 * s, 5 * s);
+        c.fillStyle(0xffb8c8, 0.55); c.fillEllipse(-8 * s, 6 * s, 6 * s, 3.4 * s); c.fillEllipse(12 * s, 6 * s, 6 * s, 3.4 * s);
+        c.fillStyle(0x6b4a3b, 0.8); c.fillCircle(-4 * s, 3 * s, 1 * s); c.fillCircle(8 * s, 3 * s, 1 * s);
+        c.setPosition(x, y); c.speed = rnd(2, 5); this.cloudLayer.add(c);
       });
-
-      // 9. 蝴蝶 & 飄浮櫻花花瓣（動態療癒氛圍）
+      // 蝴蝶（會在花叢上飄）
       (this.butterflies || []).forEach(b => b.g.destroy());
       this.butterflies = [];
-      [[0xffa6c4, 155, 218], [0xffd873, 404, 304], [0xc2b0ff, 558, 156]].forEach(([c, x, y]) => {
+      [[0xffa6c4, 150, 215], [0xffd36b, 400, 300], [0xb8a4ff, 560, 150]].forEach(([c, x, y]) => {
         const bg = this.add.graphics();
-        bg.fillStyle(c, 1); bg.fillEllipse(-2.6, -1, 5.2, 6.4); bg.fillEllipse(2.6, -1, 5.2, 6.4);
-        bg.fillStyle(c, 0.8); bg.fillEllipse(-2, 2, 3.6, 4); bg.fillEllipse(2, 2, 3.6, 4);
+        bg.fillStyle(c, 1); bg.fillEllipse(-2.6, -1, 5.2, 6.4); bg.fillEllipse(2.6, -1, 5.2, 6.4); bg.fillStyle(c, 0.8); bg.fillEllipse(-2, 2, 3.6, 4); bg.fillEllipse(2, 2, 3.6, 4);
         bg.fillStyle(0x6b4a3b, 1); bg.fillRoundedRect(-0.6, -3, 1.2, 8, 0.6);
         this.fxLayer.add(bg);
-        this.butterflies.push({ g: bg, cx: x, cy: y, ph: rnd(0, 6.28), sp: rnd(0.5, 0.85) });
+        this.butterflies.push({ g: bg, cx: x, cy: y, ph: rnd(0, 6.28), sp: rnd(0.5, 0.9) });
       });
-
-      (this.petals || []).forEach(p => p.g.destroy());
-      this.petals = [];
-      for (let i = 0; i < 10; i++) {
-        const pg = this.add.graphics();
-        const isMote = i % 3 === 0;
-        if (isMote) {
-          pg.fillStyle(0xfff6be, 0.65); pg.fillCircle(0, 0, 1.8);
-        } else {
-          pg.fillStyle(i % 2 ? 0xffbfd3 : 0xffd6e3, 0.82); pg.fillEllipse(0, 0, 4.4, 2.6);
-        }
-        const px = rnd(20, W - 20), py = rnd(30, H - 40);
-        pg.setPosition(px, py);
-        this.fxLayer.add(pg);
-        this.petals.push({ g: pg, x: px, y: py, vx: rnd(4, 10), vy: rnd(5, 11), ph: rnd(0, 6.28), isMote });
-      }
     }
 
     // ───────── 土地 / 建築 ─────────
@@ -329,23 +183,21 @@ export function makeVillageScene(bridge) {
       v.ground.clear(); v.bld.clear();
       v.big.setText('');
       if (!unlocked) {
-        v.ground.fillStyle(0x6f6a64, 0.25); v.ground.fillEllipse(0, 4, 160, 42);
+        v.ground.fillStyle(0x6f6a64, 0.28); v.ground.fillEllipse(0, 4, 160, 42);
         v.big.setText('🔒').setFontSize(30).setAlpha(0.9);
         v.type = null;
         return;
       }
       if (!pl) {
-        v.ground.fillStyle(0xfff9ee, 0.34); v.ground.fillEllipse(0, 4, 150, 40);
-        v.ground.lineStyle(2, 0xffffff, 0.85);
+        v.ground.fillStyle(0xffffff, 0.3); v.ground.fillEllipse(0, 4, 150, 40);
+        v.ground.lineStyle(2, 0xffffff, 0.8);
         v.ground.strokeEllipse(0, 4, 150, 40);
         v.big.setText('＋').setFontSize(36).setAlpha(0.95);
         v.type = null;
         return;
       }
-      // 溫潤青苔草地空地底墊
-      v.ground.fillStyle(0x8ec578, 0.48); v.ground.fillEllipse(0, 6, 174, 48);
-      v.ground.fillStyle(0xa7d98e, 0.42); v.ground.fillEllipse(0, 5, 150, 38);
-      v.ground.fillStyle(0x4c5834, 0.08); v.ground.fillEllipse(0, 8, 130, 22);
+      v.ground.fillStyle(0x8fbf78, 0.5); v.ground.fillEllipse(0, 6, 170, 46);
+      v.ground.fillStyle(0x000000, 0.06); v.ground.fillEllipse(0, 8, 130, 22);
       paintBuilding(v.bld, pl.type, tierOf(pl.level));
       v.type = pl.type; v.tier = tierOf(pl.level);
       v.h = buildingHeight(pl.type, v.tier);
@@ -363,6 +215,7 @@ export function makeVillageScene(bridge) {
         const v = this.plotViews[i], pl = state.plots?.[i] || null, unlocked = i < unlockedN;
         const sig = !unlocked ? 'locked' : pl ? `${pl.type}:${tierOf(pl.level)}` : 'empty';
         if (sig !== v.sig) { this.redrawPlot(v, pl, unlocked, state.unlockCost, this.initialDone && v.sig && v.sig !== 'locked' && sig !== 'empty' && sig !== 'locked'); v.sig = sig; }
+        // 標籤
         let text = '';
         if (!unlocked) text = state.unlockCost != null && i === unlockedN ? `開墾 🪙${state.unlockCost}` : '未開墾';
         else if (!pl) text = '空地';
@@ -370,8 +223,9 @@ export function makeVillageScene(bridge) {
         v.label.setText(text);
         const w = (v.label.width || 60) + 16;
         v.pill.clear();
-        v.pill.fillStyle(pl ? 0xfffaf0 : 0xffffff, pl ? 0.94 : 0.72); v.pill.fillRoundedRect(-w / 2, 52 - 10, w, 20, 10);
+        v.pill.fillStyle(pl ? 0xfffaf0 : 0xffffff, pl ? 0.94 : 0.7); v.pill.fillRoundedRect(-w / 2, 52 - 10, w, 20, 10);
         v.pill.lineStyle(1.2, pl ? 0xe8c9a8 : 0xd8e8c8, 1); v.pill.strokeRoundedRect(-w / 2, 52 - 10, w, 20, 10);
+        // 狀態提示
         const nostaff = !!pl && !(pl.workers?.length);
         const starved = !!pl && pl.type === 'kitchen' && !nostaff && !!state.starved;
         v.hint.setVisible(nostaff || starved);
@@ -515,6 +369,15 @@ export function makeVillageScene(bridge) {
           const c = this.add.circle(x, y - 4, 1.8, 0xffe38a); this.fxLayer.add(c);
           this.tweens.add({ targets: c, x: x + rnd(-16, 16), y: y - rnd(4, 20), alpha: 0, duration: 420, ease: 'Quad.easeOut', onComplete: () => c.destroy() });
         }
+      } else if (actor.role === 'orchard') {
+        const c = this.add.circle(x + actor.dir * 6 + rnd(-8, 8), y - 26, 2.6, 0xe5524f); this.fxLayer.add(c);
+        this.tweens.add({ targets: c, y: y + 6, alpha: 0.2, duration: 560, ease: 'Quad.easeIn', onComplete: () => c.destroy() });
+      } else if (actor.role === 'apiary') {
+        this.puff(x + actor.dir * 6, y - 18, 0xdcdcdc, 3, 18, 1100, 0.7);
+        for (let i = 0; i < 2; i++) {
+          const c = this.add.ellipse(x + rnd(-10, 10), y - rnd(14, 26), 3.6, 2.6, 0xffd34d); this.fxLayer.add(c);
+          this.tweens.add({ targets: c, x: c.x + rnd(-18, 18), y: c.y - rnd(8, 18), alpha: 0, duration: 900, ease: 'Sine.easeOut', onComplete: () => c.destroy() });
+        }
       } else if (actor.role === 'garden') {
         for (let i = 0; i < 3; i++) {
           const c = this.add.circle(x + actor.dir * 8 + rnd(-3, 3), y - 14, 1.6, 0x9fd3f6); this.fxLayer.add(c);
@@ -564,15 +427,6 @@ export function makeVillageScene(bridge) {
         b.g.setPosition(b.cx + Math.sin(b.ph * 1.3) * 38, b.cy + Math.sin(b.ph * 2.1) * 12 + Math.sin(b.ph * 9) * 1.5);
         b.g.setScale(0.55 + Math.abs(Math.sin(b.ph * 22)) * 0.45, 1);
         b.g.setRotation(Math.cos(b.ph * 1.3) * 0.3);
-      });
-      (this.petals || []).forEach(p => {
-        p.ph += dt * 1.6;
-        p.x += (p.vx + Math.sin(p.ph) * 6) * dt;
-        p.y += (p.isMote ? Math.cos(p.ph * 0.8) * 3 : p.vy) * dt;
-        if (p.x > W + 12) p.x = -12;
-        if (p.y > H - 20) { p.y = 20; p.x = rnd(10, W - 10); }
-        p.g.setPosition(p.x, p.y);
-        if (!p.isMote) p.g.setRotation(Math.sin(p.ph) * 0.7);
       });
       this.actorLayer.sort('y');
     }
